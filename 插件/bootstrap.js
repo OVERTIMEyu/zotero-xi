@@ -35,6 +35,7 @@ async function startup({id, rootURI}) {
   Services.scriptloader.loadSubScript(rootURI+encodeURIComponent("书页.js"));
   Services.scriptloader.loadSubScript(rootURI+encodeURIComponent("控件.js"));
   Services.scriptloader.loadSubScript(rootURI+encodeURIComponent("管理.js"));
+  Services.scriptloader.loadSubScript(rootURI+encodeURIComponent("组图.js"));
   Services.scriptloader.loadSubScript(rootURI+encodeURIComponent("排版.js"));
   Services.scriptloader.loadSubScript(rootURI+encodeURIComponent("研读.js"));
   Zotero.Reader.registerEventListener("renderToolbar", toolbar, id);
@@ -264,8 +265,10 @@ class Panel {
     this.parse.hidden=!!valid;
     if(!this.busy)this.go.textContent=this.actionLabel();
     this.renderingLive=false;await YD.loadMap(this,c,U);
+    this.study.figures=null;
     if(this.parsed)this.study.measureFigures(c);
     this.draw();
+    this.study.prepareFigures(c);
     this.note(this.translation?(tr.meta.targetLanguage||"译文")+" · 已同步":
       valid?"已解析":parsed.markdown?"附件已变化，请重新解析":"准备就绪");
   }
@@ -378,7 +381,9 @@ class Panel {
         if(this.live&&!this.timer)this.timer=this.win.setTimeout(()=>{
           this.timer=null;
           if(!this.busy||this.dead)return;
-          this.renderingLive=true;this.translation=YD.strip(this.live);this.original=false;this.draw();
+          this.renderingLive=true;// Do not flash an unfinished image token between streaming updates.
+          this.translation=YD.strip(this.live).replace(/(^|\r?\n)[ \t]*!\[IMAGE_\d*(?:\](?:\([^\r\n)]*)?)?\s*$/i,"$1");
+          this.original=false;this.draw();
         },950);
       }else if(["status","progress","warning"].includes(e.type)&&e.message)this.note(e.message);
     };

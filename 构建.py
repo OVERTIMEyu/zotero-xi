@@ -26,7 +26,7 @@ def publish(files,label):
     print(name,len(files),name.stat().st_size)
 # Explicit inputs keep unrelated local files out of the public packages.
 inputs="""bootstrap.js manifest.json logo.png oak.jpg print.xhtml reader.css
-书页.js 排版.js 控件.js 研读.js 管理.js 联动.js 阅读工具.js"""
+书页.js 排版.js 组图.js 控件.js 研读.js 管理.js 联动.js 阅读工具.js"""
 files={name:(root/"插件"/name).read_bytes() for name in inputs.split()}
 for name in ["LICENSE","CREDITS.md"]:
     files[name]=(root/name).read_bytes()

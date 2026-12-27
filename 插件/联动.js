@@ -93,7 +93,7 @@ class LinkBook {
     const data={source:U.hashString(this.source),target:U.hashString(p.translation),rows:this.rows};
     try{
       await c.storage.writeJSON(c.storage.path(p.ctx.documentID,"yidu-"+data.target+".json"),data);
-      p.pairs=data.rows;p.sync.map();
+      p.pairs=data.rows;p.draw(p.sync.capture());
     }catch(e){Zotero.logError(e);p.note("译文已保存，段落索引未写入，使用近似定位");}
   }
 }
@@ -112,7 +112,13 @@ async function loadMap(p,c,U){
         if(!w||!h||!Array.isArray(page.para_blocks))continue;
         const block=page.para_blocks.find(x=>x.bbox&&Math.abs(x.bbox[0]/w-b.box[0])<.012&&Math.abs(x.bbox[1]/h-b.box[1])<.012);
         for(const child of block?.blocks||[]){
-          if(child.type?.endsWith("_caption")&&child.bbox?.[1]>=0)b.box[1]=Math.min(b.box[1],child.bbox[1]/h);
+          if(!child.type?.endsWith("_caption")||!(child.bbox?.[1]>=0))continue;
+          const [x,y,r,z]=child.bbox;
+          if(b.kind==="fig"&&r>x&&z>y){
+            if((r-x)/w<.055&&(z-y)/h<.045)(b.labels??=[]).push([x/w,y/h,r/w,z/h]);
+            else if(y/h>=b.box[3]-.004)b.captionTop=y/h;
+          }
+          b.box[1]=Math.min(b.box[1],y/h);
         }
       }
     }
@@ -187,6 +193,14 @@ function align(p){
   for(const kind of ["h","fig","table"]){
     const from=bs.filter(b=>b.kind===kind),to=rows.filter(r=>r.kind===kind);
     if(from.length===to.length)to.forEach((r,i)=>{r.b=from[i];r.quality="结构";});
+    // Extra anchors change where detached captions land at a column break.
+    // Only use them to locate missing panels in a recoverable composite.
+    else if(kind==="fig"&&p.study?.figures?.groups.length){
+      for(const r of to){
+        const b=p.study.figures.identify(r.el);
+        if(b){r.b=b;r.quality="结构";}
+      }
+    }
   }
   for(const r of rows){
     if(r.b)continue;
@@ -500,6 +514,7 @@ class Link {
     for(const fig of this.p.paper.querySelectorAll("figure[data-xi-restored]"))fig.remove();
     this.clear();this.points=[];this.rows=this.p.renderingLive?[]:align(this.p);
     if(this.rows.length&&!this.p.original)this.p.study.restoreFigures(this.rows);
+    if(this.rows.length)this.p.study.figures?.apply(this.rows);
     this.label();
     if(saved)this.restore(saved);
     this.schedule();

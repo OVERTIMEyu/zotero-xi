@@ -65,6 +65,18 @@ var XiStudy=class {
    const temp={imageMap:p.parsed.imageMap};
    try{c.pipeline.attachImageWidths(temp,model);}catch(e){Zotero.debug(String(e));}
    this.widths={...temp.imageWidths,...p.parsed.imageWidths};
+   this.figures=new XiFigures.View(p,bridge(p.win).U);
+ }
+ prepareFigures(c){
+   const {p,figures}=this;
+   this.figuresReady=figures?.prepare(c).then(()=>{
+     if(p.dead||this.figures!==figures||p.renderingLive||!figures.groups.some(g=>g.crop||g.verified))return;
+     const sync=p.sync,saved=sync.capture();
+     if(!figures.apply(sync.rows))return;
+     sync.points=[];sync.turns=[];sync.wheelStart=null;
+     if(saved)sync.restore(saved);
+     sync.schedule();
+   }).catch(e=>Zotero.debug("息 · 保留分图 "+String(e)));
  }
  figureWidth(path){
    const key=String(path).replace(/\\/g,"/").replace(/^([.][/])+/,"").split(/[?#]/,1)[0].toLowerCase();
@@ -202,6 +214,8 @@ var XiStudy=class {
    if(p.busy||this.printing)throw Error("请等待当前任务完成");
    p.tools.close();if(p.webOpen)p.showWeb(false);
    this.leaveLayout();
+   await this.figuresReady;
+   if(p.dead||this.focus)return;
    const saved=p.sync.capture(),orig=p.original,prior=p.sync.enabled;
    const page=p.sync.rows.find(r=>r.b.idx===saved?.idx)?.b.page||0;
    const book=this.book=a(p.main,"div","book"),spread=a(book,"div","spread");
@@ -486,7 +500,7 @@ var XiStudy=class {
  async layout(){
    const p=this.p;if(this.sheets||this.entering)return;if(!p.sync.rows.length)throw Error("没有可用的页面定位数据");
    this.entering=true;this.updateModes();
-   try{await Promise.allSettled([...p.paper.querySelectorAll("img")].map(im=>im.decode()));}finally{this.entering=false;this.updateModes();}
+   try{await this.figuresReady;await Promise.allSettled([...p.paper.querySelectorAll("img")].map(im=>im.decode()));}finally{this.entering=false;this.updateModes();}
    if(p.dead||this.sheets||this.focus)return;
    const at=p.sync.capture()?.idx,n=p.sync.rows.find(row=>row.b.idx===at)?.b.page||0;
    p.sync.stopMotion();p.sync.clear();this.oldSync=p.sync.enabled;p.sync.enabled=false;p.sync.label();p.sync.button.disabled=false;p.sync.button.setAttribute("aria-checked",String(this.oldSync));p.sync.button.textContent="按页同步";
@@ -508,6 +522,7 @@ var XiStudy=class {
      p.note("正在生成译文 PDF…");p.quickFocus.disabled=p.reload.disabled=p.go.disabled=p.mode.disabled=this.menu.disabled=true;
      if(display)this.leaveLayout();
      if(original)p.switchMode();
+     await this.figuresReady;
      p.mode.disabled=true;
      await Promise.all([...p.paper.querySelectorAll("img")].map(im=>im.decode()));
      frame.style.cssText="position:fixed;left:-10000px;top:0;width:800px;height:1132px;border:none";

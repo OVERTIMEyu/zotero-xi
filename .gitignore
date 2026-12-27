@@ -31,8 +31,12 @@
 !/插件/reader.css
 !/插件/书页.js
 !/插件/排版.js
+!/插件/组图.js
 !/插件/控件.js
 !/插件/研读.js
 !/插件/管理.js
 !/插件/联动.js
 !/插件/阅读工具.js
+!/tests/
+/tests/*
+!/tests/figures.cjs

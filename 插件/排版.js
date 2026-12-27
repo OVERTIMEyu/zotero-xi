@@ -34,7 +34,7 @@ var XiPages=(()=>{
       const row=rows[i];
       const prior=items.at(-1);
       if(row.kind==="fig"){
-        const b=images.get(row.el.querySelector("img").getAttribute("src"))||row.b;
+        const b=row.grouped?row.b:images.get(row.el.querySelector("img").getAttribute("src"))||row.b;
         if(b.kind==="fig"){
           const captions=[];
           while(captions.length<3&&caption(rows[i+1]))captions.push(rows[++i]);
