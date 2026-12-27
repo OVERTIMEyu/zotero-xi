@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>息 · Zotero 双语阅读</title>
+  <meta name="description" content="在 Zotero 的 PDF 旁读译文。切换流式、排版与专注阅读，保留原文批注，按需导出。">
+  <meta name="theme-color" content="#f4f9fa">
+  <meta property="og:title" content="息 · Zotero 双语阅读">
+  <meta property="og:description" content="在一页里，读两种语言。">
+  <meta property="og:image" content="https://overtimeyu.github.io/zotero-xi/preview.png">
+  <link rel="icon" href="logo.png">
+  <link rel="stylesheet" href="site.css">
+  <script src="demo.js" defer></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <symbol id="github" viewBox="0 0 24 24">
+      <path d="M5 19a10 10 0 1 1 14 0M9 22v-2.5c-3.8 1.1-3.8-2-5.4-2.5m11.4 5v-3.4c0-.9-.3-1.6-.8-2.1 3-.3 5-1.7 5-5.5a4.5 4.5 0 0 0-1.3-3.3c.3-1 .2-2-.2-3-1.2 0-2.9.9-3.5 1.4a12 12 0 0 0-4.6 0A7 7 0 0 0 6.3 4.7a4.5 4.5 0 0 0-.2 3A4.6 4.6 0 0 0 4.8 11c0 3.8 2 5.2 5 5.5-.5.5-.8 1.2-.8 2.1v1.1"/>
+    </symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+    <symbol id="stream" viewBox="0 0 24 24"><path d="M4 5h16M4 10h11M4 15h16M4 20h10"/></symbol>
+    <symbol id="layout" viewBox="0 0 24 24"><rect x="2.5" y="3" width="19" height="18" rx="2"/><path d="M12 4v16M6 8h2.5M6 12h2.5M15.5 8H18M15.5 12H18M15.5 16H18"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="M10 8h-3a5 5 0 0 0 0 10h3M14 8h3a5 5 0 0 1 0 10h-3M7 13h10"/></symbol>
+  </defs>
+</svg>
+<div class="top" id="top">
+  <header class="wrap">
+    <a class="brand" href="#top" aria-label="息 首页"><img src="logo.png" alt="" width="39" height="38">息<span>Xi</span></a>
+    <nav aria-label="主导航">
+      <a href="https://github.com/OVERTIMEyu/zotero-xi/blob/main/使用指南.md">使用指南</a>
+      <a href="#thanks">致谢</a>
+      <a class="git" href="https://github.com/OVERTIMEyu/zotero-xi"><svg><use href="#github"/></svg>GitHub</a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero">
+      <svg aria-hidden="true" id="waves" viewBox="0 0 1500 390" preserveAspectRatio="none"></svg>
+      <div class="hero-copy">
+        <h1>在一页里，<em>读两种语言。</em></h1>
+        <p>把译文放在 Zotero 原文旁，<span>保留你的高亮与批注。</span></p>
+        <a class="primary" href="#download"><svg><use href="#down"/></svg>下载插件<span>v0.12.0</span></a>
+      </div>
+    </section>
+    <section class="reader wrap" aria-label="双语阅读交互示例" data-mode="stream" data-side="zh">
+      <div class="chrome">
+        <span class="sample"><img src="logo.png" alt="" width="24" height="23">阅读示例</span>
+        <div class="modes" role="group" aria-label="阅读模式">
+          <button data-view="stream" aria-pressed="true"><svg><use href="#stream"/></svg>流式</button>
+          <button data-view="layout" aria-pressed="false"><svg><use href="#layout"/></svg>排版</button>
+          <button data-view="book" aria-pressed="false"><svg><use href="#book"/></svg>专注</button>
+        </div>
+        <button class="sync" aria-pressed="true"><svg><use href="#link"/></svg>同步滚动</button>
+        <button class="lang">看原文</button>
+      </div>
+      <div class="stage">
+        <article lang="en" tabindex="0" aria-label="Original sample">
+          <div class="paper">
+            <div class="kicker">01 &nbsp; / &nbsp; OCEAN WAVES</div>
+            <h2>From crest to crest</h2>
+            <p data-pair="a">Trace the sea surface at one instant. Each wave has a high point, the crest, and a low point, the trough.</p>
+            <p data-pair="b" class="marked">The spacing between successive crests is the wavelength.</p>
+            <figure data-pair="c"><figcaption>Fig. 1 &nbsp; A wave in profile</figcaption></figure>
+            <h3>Watching from the pier</h3>
+            <p data-pair="d">Now stand on the pier and watch the waves pass. The time between two successive crests at your feet is the wave period.</p>
+            <p data-pair="e">If the crests are twelve metres apart and one arrives every three seconds, the wave travels at four metres per second.</p>
+          </div>
+        </article>
+        <article lang="zh-CN" tabindex="0" aria-label="中文译文示例">
+          <div class="paper">
+            <div class="kicker">01 &nbsp; / &nbsp; 海洋波浪</div>
+            <h2>从一个波峰到下一个</h2>
+            <p data-pair="a">定格某一瞬间的海面，沿着水面画一条线。每个波浪的最高点是波峰，最低点是波谷。</p>
+            <p data-pair="b" class="marked">相邻两个波峰之间的水平距离，就是波长。</p>
+            <figure data-pair="c"><figcaption>图 1 &nbsp; 波浪的剖面</figcaption></figure>
+            <h3>站在栈桥上看海</h3>
+            <p data-pair="d">现在，站在栈桥上看海浪经过。相邻两个波峰先后抵达脚下的时间间隔，就是波浪的周期。</p>
+            <p data-pair="e">如果两个波峰相距十二米，每三秒就有一个波峰抵达，那么波峰的传播速度就是每秒四米。</p>
+          </div>
+        </article>
+      </div>
+    </section>
+    <p class="hint" aria-live="polite">选择一段，对照原文与译文</p>
+    <section id="download" class="wrap">
+      <h2>装进 Zotero</h2>
+      <p>适用 Zotero 10 / 11，选择一个版本即可。</p>
+      <div class="editions">
+        <a href="https://github.com/OVERTIMEyu/zotero-xi/releases/download/v0.12.0/xi-standalone-0.12.0.xpi">
+          <strong>独立版</strong><small>首次使用 · 内置翻译核心</small><svg><use href="#down"/></svg>
+        </a>
+        <a href="https://github.com/OVERTIMEyu/zotero-xi/releases/download/v0.12.0/xi-companion-0.12.0.xpi">
+          <strong>依赖版</strong><small>已安装 LitMTrans 2.1.10</small><svg><use href="#down"/></svg>
+        </a>
+      </div>
+      <p class="how">工具 &nbsp;›&nbsp; 插件 &nbsp;›&nbsp; ⚙ &nbsp;›&nbsp; 从文件安装插件</p>
+      <a class="inline" href="https://github.com/OVERTIMEyu/zotero-xi/blob/main/使用指南.md">配置翻译与数据说明 <svg><use href="#external"/></svg></a>
+    </section>
+  </main>
+  <footer id="thanks" class="wrap">
+    <p>特别感谢 <a href="https://github.com/SRT117/LitMTrans-Zotero">SRT117 / LitMTrans</a> 提供翻译与书页阅读核心。</p>
+    <div><a href="https://github.com/OVERTIMEyu/zotero-xi/blob/main/CREDITS.md">全部致谢</a><a href="https://github.com/OVERTIMEyu/zotero-xi/blob/main/LICENSE">MITNC-1.0</a></div>
+  </footer>
+</div>
+</body>
+</html>
