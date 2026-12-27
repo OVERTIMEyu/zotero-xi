@@ -1,6 +1,10 @@
 <p align="center">
-  <a href="https://overtimeyu.github.io/zotero-xi/"><img src="docs/preview.png" alt="息 Xi · 双语对读交互示例，点击试读流式、排版和专注三种模式" width="100%"></a>
+  <a href="https://overtimeyu.github.io/zotero-xi/"><img src="docs/logo.png" width="104" alt="息 Xi · 蓝色书页"></a>
 </p>
+
+<h1 align="center">息 <sup>Xi</sup></h1>
+
+<p align="center">给 Zotero 的双语阅读插件</p>
 
 <p align="center">
   <a href="https://overtimeyu.github.io/zotero-xi/"><strong>在线试读 ↗</strong></a>　 ·　
@@ -9,7 +13,9 @@
   <a href="CREDITS.md">致谢</a>
 </p>
 
-## 息　<sub>给 Zotero 的双语阅读插件</sub>
+<p align="center">
+  <a href="https://overtimeyu.github.io/zotero-xi/"><img src="docs/preview.png" alt="息 Xi · 双语对读交互示例，点击试读流式、排版和专注三种模式" width="100%"></a>
+</p>
 
 **快速、轻量，追求准确。** 复用已有解析，打开就能读。MinerU 提取正文、图表与公式，DeepSeek 网页或 Codex 翻译全文，**无需额外下载模型**。可附上术语表，点选译句就能核对原文。
 
