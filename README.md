@@ -1,31 +1,52 @@
 <p align="center">
-  <a href="https://overtimeyu.github.io/zotero-xi/"><img src="docs/preview.png" alt="息 Xi · Zotero 原生阅读器双语对照示例，左右两栏同步标出波长的定义" width="100%"></a>
+  <a href="https://overtimeyu.github.io/zotero-xi/"><img src="docs/preview.png" alt="息 Xi · 双语对读交互示例，点击试读流式、排版和专注三种模式" width="100%"></a>
 </p>
 
 <p align="center">
-  <a href="https://overtimeyu.github.io/zotero-xi/"><strong>试读三种模式</strong></a>　·　
-  <a href="https://github.com/OVERTIMEyu/zotero-xi/releases/latest">下载 v0.12.0</a>　·　
-  <a href="使用指南.md">使用指南</a>　·　
+  <a href="https://overtimeyu.github.io/zotero-xi/"><strong>在线试读 ↗</strong></a>　 ·　
+  <a href="https://github.com/OVERTIMEyu/zotero-xi/releases/latest"><strong>下载插件</strong></a>　 ·　
+  <a href="使用指南.md">使用指南</a>　 ·　
   <a href="CREDITS.md">致谢</a>
 </p>
 
-## 息 · Zotero 双语阅读
+## 息　<sub>给 Zotero 的双语阅读插件</sub>
 
-在原生 PDF 旁同步读译文。流式看正文，排版看图表，专注模式翻书读。需要时再导出译文 PDF，自动挂到文献条目下。
+**快速、轻量，追求准确。** 复用已有解析，打开就能读。MinerU 提取正文、图表与公式，DeepSeek 网页或 Codex 翻译全文，**无需额外下载模型**。可附上术语表，点选译句就能核对原文。
 
-| 你的 Zotero 10 / 11 | 选择一个版本 |
+**优雅、实用，原汁原味。** 译文就在原生 PDF 旁。照常选字、做批注、写笔记，需要分享时再导出译文 PDF，自动挂回文献条目。
+
+| 流式阅读 | 排版阅读 | 专注阅读 |
+| :--- | :--- | :--- |
+| 调整字号，两侧同步滚动 | 对照栏位和图表，点图放大 | 摊开双语书页，用方向键翻页 |
+
+### 从打开论文到开始翻译
+
+<table>
+<tr>
+  <td width="50%" align="center"><strong>01　打开蓝色书页</strong><br><sub>直接翻译，或先解析看看原文</sub></td>
+  <td width="50%" align="center"><strong>02　自动提交翻译</strong><br><sub>在阅读器里查看 DeepSeek 进度</sub></td>
+</tr>
+<tr>
+  <td valign="top"><a href="docs/start.png"><img src="docs/start.png" alt="息启动页实拍，开始翻译和仅解析两个入口" width="100%"></a></td>
+  <td valign="top"><a href="docs/translate.png"><img src="docs/translate.png" alt="DeepSeek 网页翻译实拍，上方整理术语，下方仍可阅读论文" width="100%"></a></td>
+</tr>
+</table>
+
+### 安装到 Zotero 10 / 11
+
+| 选一个版本 | 下载 XPI |
 | --- | --- |
-| 首次使用，内置翻译核心 | [**下载独立版** ↓](https://github.com/OVERTIMEyu/zotero-xi/releases/download/v0.12.0/xi-standalone-0.12.0.xpi) |
-| 已启用 [LitMTrans 2.1.10](https://github.com/SRT117/LitMTrans-Zotero/releases/tag/v2.1.10)，共用已有解析和译文 | [**下载依赖版** ↓](https://github.com/OVERTIMEyu/zotero-xi/releases/download/v0.12.0/xi-companion-0.12.0.xpi) |
+| 首次使用，内置翻译核心 | [**独立版 ↓**](https://github.com/OVERTIMEyu/zotero-xi/releases/download/v0.12.0/xi-standalone-0.12.0.xpi) |
+| 已启用 [LitMTrans 2.1.10](https://github.com/SRT117/LitMTrans-Zotero/releases/tag/v2.1.10)，共用解析和译文 | [**依赖版 ↓**](https://github.com/OVERTIMEyu/zotero-xi/releases/download/v0.12.0/xi-companion-0.12.0.xpi) |
 
-**工具 → 插件 → ⚙ → 从文件安装插件**，选择下载的 XPI。打开 PDF，点击蓝色书页图标。
+在 Zotero 选择 **工具 → 插件 → ⚙ → 从文件安装插件**，选中下载的 XPI。打开 PDF，点击工具栏上的蓝色书页。
 
-新文献由 MinerU 在线解析，翻译可用 DeepSeek 网页或 Windows 版 Codex。提交前请查看[数据与隐私说明](使用指南.md#数据与隐私)。
+新解析会上传 PDF 到 MinerU，翻译会将待译内容发送给所选服务。Codex 入口适用于 Windows。[配置与数据说明 →](使用指南.md#数据与隐私)
 
-## 特别感谢
+### 特别感谢
 
 感谢 **[SRT117 / LitMTrans-Zotero](https://github.com/SRT117/LitMTrans-Zotero)** 和所有贡献者。「息」复用了 LitMTrans 的解析、翻译、句子配对和书页阅读代码。喜欢这些功能，也欢迎给上游点一颗 ⭐。
 
-[全部致谢与第三方许可](CREDITS.md)　·　[构建方式](使用指南.md#从源码构建)
+[全部致谢与第三方许可](CREDITS.md)　·　[从源码构建](使用指南.md#从源码构建)
 
 原创部分按 [MIT + NO CLAUDE 1.0](LICENSE) 公开源码。LitMTrans 保持 [MIT 许可](licenses/LitMTrans.txt)，其余第三方组件沿用原许可。
