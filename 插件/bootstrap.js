@@ -27,7 +27,7 @@ async function startup({id, rootURI}) {
   pluginID=id; baseURI=rootURI;
   if(standalone){
     Services.scriptloader.loadSubScript(rootURI+"core.js");
-    bundledCore=await startCore({id,version:"2.1.10",rootURI:rootURI+"lit/"});
+    bundledCore=await startCore({id,version:"2.1.11",rootURI:rootURI+"lit/"});
   }
   Services.scriptloader.loadSubScript(rootURI+encodeURIComponent("联动.js"));
   Services.scriptloader.loadSubScript(rootURI+encodeURIComponent("阅读工具.js"));
@@ -82,11 +82,12 @@ function toolbar({reader,doc,append}) {
 function bridge(win) {
   const c=currentCore();
   if (!c?.pipeline?.translateStream || !c?.parser?.loadParsed || !c?.rootURI)
-    throw Error(standalone?"翻译模块未就绪，请重新启用「息」。":"请先安装并启用 LitMTrans 2.1.10，再点刷新。");
+    throw Error(standalone?"翻译模块未就绪，请重新启用「息」。":"请先安装并启用 LitMTrans 2.1.11，再点刷新。");
   if (!kit || kit.c!==c) {
     const env={Zotero,DOMParser:win.DOMParser,TextEncoder:win.TextEncoder,TextDecoder:win.TextDecoder};
-    for (const f of ["src/utils.js","src/sentence-highlight.js","assets/vendor/katex/katex.min.js","src/markdown.js"])
+    for (const f of ["src/utils.js","assets/vendor/katex/katex.min.js","src/markdown.js"])
       Services.scriptloader.loadSubScript(c.rootURI+f,env);
+    Services.scriptloader.loadSubScript(baseURI+"book/sentence-highlight.js",env);
     kit={c,SH:env.LitMTrans.SentenceHighlight,U:env.LitMTrans.Utils,M:env.LitMTrans.Markdown};
   }
   return kit;
@@ -424,7 +425,8 @@ class Panel {
         this.showWeb(true);
         this.note("DeepSeek 网页翻译中，请保持当前阅读器打开");
         await task("translate",signal=>book.web(c).translateStream(ctx,{
-          engine:"deepseek_web",provider:"deepseek_web",aiMode:"web",runtime:rt,mode:translationStrategy(this.win),force:!!this.translation
+          engine:"deepseek_web",provider:"deepseek_web",aiMode:"web",runtime:rt,
+          targetLanguage:c.getSettings().targetLanguage,mode:translationStrategy(this.win),force:!!this.translation
         },emit,signal));
         this.showWeb(false);
       }

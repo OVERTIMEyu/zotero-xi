@@ -4,7 +4,7 @@
 
 LitMTrans 是「息」的翻译和阅读基础。我们直接复用了它的工作成果，包括 MinerU 解析、DeepSeek 网页翻译、译文导入与缓存、句子配对、图片处理和书页阅读。谢谢 SRT117 和每一位贡献者。
 
-- 构建固定使用 [v2.1.10](https://github.com/SRT117/LitMTrans-Zotero/releases/tag/v2.1.10)。原作版权归 SRT117 所有，保留 [MIT 许可](https://github.com/SRT117/LitMTrans-Zotero/blob/v2.1.10/LICENSE)。
+- 构建固定使用 [v2.1.11](https://github.com/SRT117/LitMTrans-Zotero/releases/tag/v2.1.11)。原作版权归 SRT117 所有，保留 [MIT 许可](https://github.com/SRT117/LitMTrans-Zotero/blob/v2.1.11/LICENSE)。
 - 两版均提取并适配书页、句子高亮、图片处理和相关样式。依赖版通过运行中的 LitMTrans 使用翻译功能。独立版另含所需核心模块，对加载入口、资源地址、存储迁移与 Zotero 11 的凭据读取做了调整。具体变更见 [构建脚本](https://github.com/OVERTIMEyu/zotero-xi/blob/main/构建.py)。
 - 「息」是独立维护的原生阅读面板。欢迎给 [LitMTrans](https://github.com/SRT117/LitMTrans-Zotero) 点星，在上游体验完整工作台。有关「息」的反馈请提交到[本项目](https://github.com/OVERTIMEyu/zotero-xi/issues)。
 

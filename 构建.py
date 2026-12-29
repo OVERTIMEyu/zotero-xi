@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Package the two editions from a shared tree and the pinned LitMTrans 2.1.10 distribution."""
+"""Package the two editions from a shared tree and the pinned LitMTrans 2.1.11 distribution."""
 import hashlib, json, zipfile, re, subprocess, urllib.request
 from pathlib import Path
 root=Path(__file__).resolve().parent
@@ -37,15 +37,15 @@ for name,data in files.items():
 # may keep the old stylesheet at an identical resource URL until the next restart.
 styles=files.pop("reader.css").decode("utf-8-sig")
 files["bootstrap.js"]+=binary("\nvar xiReaderCSS="+json.dumps(styles,ensure_ascii=False)+";\n")
-src=root/'第三方'/'LitMTrans-2.1.10.xpi'
-expected="a99043dda9fa153cfee35496c4c69e743f39424a3d9c62a5941e073c0d8c12d0"
+src=root/'第三方'/'LitMTrans-2.1.11.xpi'
+expected="a3e8316b071febfe915695634f7b2d76dfab681e6cdd7e9fa873f6495fa2fb3c"
 def verify(data):
     if hashlib.sha256(data).hexdigest()!=expected:
-        raise ValueError("LitMTrans 2.1.10 SHA-256 校验失败，请核对上游安装包")
+        raise ValueError("LitMTrans 2.1.11 SHA-256 校验失败，请核对上游安装包")
 if src.exists():
     verify(src.read_bytes())
 else:
-    url="https://github.com/SRT117/LitMTrans-Zotero/releases/download/v2.1.10/litmtrans-2.1.10.xpi"
+    url="https://gitee.com/SRT117/LitMTrans-Zotero/releases/download/v2.1.11/litmtrans-2.1.11.xpi"
     with urllib.request.urlopen(url,timeout=90) as response:
         data=response.read()
     verify(data)
@@ -59,7 +59,7 @@ with zipfile.ZipFile(src) as z:
     for name in ['book-reader.js','sentence-highlight.js']:
         files['book/'+name]=binary(source(name).replace('chrome://litmtrans/content/','chrome://xireader/content/'))
     pixels=source('reader-images.js')
-    files['figure.js']=binary("// Adapted from LitMTrans 2.1.10 reader-images.js (MIT, see book/LICENSE)\n"+pixels[pixels.index('  function applyThemePixels'):pixels.index('  function clearBackground')].replace('context, width, height)', 'context, width, height, theme)'))
+    files['figure.js']=binary("// Adapted from LitMTrans 2.1.11 reader-images.js (MIT, see book/LICENSE)\n"+pixels[pixels.index('  function applyThemePixels'):pixels.index('  function clearBackground')].replace('context, width, height)', 'context, width, height, theme)'))
     ui=source('workbench.xhtml')
     body=ui[ui.index('<div id="book-reader-overlay"'):ui.index('<div id="toast-region"')]
     css=source('workbench.css')
@@ -71,7 +71,7 @@ with zipfile.ZipFile(src) as z:
     files["book/init.js"]=binary("window.LitMTrans={};")
 publish(files,"依赖版")
 with zipfile.ZipFile(src) as z:
-    assert json.loads(z.read("manifest.json"))['version']=="2.1.10"
+    assert json.loads(z.read("manifest.json"))['version']=="2.1.11"
     original=z.read("bootstrap.js").decode("utf8")
     def between(a,b):return original[original.index(a):original.index(b,original.index(a))]
     scripts=re.findall(r'"([^"]+\.js)"',between('  const scripts = [','    "src/agent/contracts.js"'))
@@ -100,7 +100,7 @@ async function stopCore(){
   LitMTransController?.storage.shutdown();
 '''
     code+=between('  LitMTransController = undefined;', 'function recordAgentShutdownProbe(name')
-    files['core.js']=binary('// Adapted from LitMTrans 2.1.10 bootstrap.js. MIT, copyright 2026 SRT117. See lit/LICENSE.\n'+private(code))
+    files['core.js']=binary('// Adapted from LitMTrans 2.1.11 bootstrap.js. MIT, copyright 2026 SRT117. See lit/LICENSE.\n'+private(code))
     files['prefs.js']=z.read("prefs.js")
     files['lit/manifest.json']=z.read('manifest.json')
 meta=json.loads(files['manifest.json'])

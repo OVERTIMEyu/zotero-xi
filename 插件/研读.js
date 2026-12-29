@@ -83,6 +83,39 @@ var XiStudy=class {
    const percent=Math.min(100,Math.max(0,Number(this.widths?.[key]||this.widths?.[key.split("/").pop()])||0));
    return percent<=25?percent:Math.max(25,percent*.8);
  }
+ // XiPages orders the sheets by PDF page number. Use a lower bound in a
+ // continuous column, reading live geometry so zoom and resize need no cache.
+ pageAt(top,pdf=false){
+   const pages=this.sheets.children,viewer=this.p.sync.viewer;
+   const measure=sheet=>{
+     const div=viewer.getPageView(+sheet.dataset.page)?.div;
+     if(!div)return null;
+     const rect=(pdf?div:sheet).getBoundingClientRect();
+     return rect.height?{rect,target:pdf?sheet:div}:null;
+   };
+   if(!pages.length)return null;
+   if(!pdf||(viewer.scrollMode===0&&viewer.spreadMode===0)){
+     let lo=0,hi=pages.length-1;
+     while(lo<hi){
+       const mid=(lo+hi)>>>1,hit=measure(pages[mid]);
+       if(!hit)break;
+       if(hit.rect.bottom>top)hi=mid;else lo=mid+1;
+     }
+     if(lo===hi){
+       const hit=measure(pages[lo]);
+       if(hit)return hit;
+     }
+   }
+   // Spreads, reflowing pages and partially loaded PDF views need a linear scan.
+   let last=null;
+   for(const sheet of pages){
+     const hit=measure(sheet);
+     if(!hit)continue;
+     last=hit;
+     if(hit.rect.bottom>top)break;
+   }
+   return last;
+ }
  layoutFollow(side,force=false){
    const p=this.p,s=p.sync,container=s.container,tr=p.scroll;
    if(!this.sheets||!this.oldSync||this.printing||p.hidden||!container||!s.viewer)return;
@@ -90,15 +123,7 @@ var XiStudy=class {
    if(!force&&Math.abs(s.echo[side]-from.scrollTop)<1.5)return;
    delete s.echo[side];
    const top=from.getBoundingClientRect().top;
-   let pair;
-   for(const sheet of this.sheets.children){
-     const div=s.viewer.getPageView(+sheet.dataset.page)?.div;
-     if(!div)continue;
-     const rect=(pdf?div:sheet).getBoundingClientRect();
-     if(!rect.height)continue;
-     pair={rect,target:pdf?sheet:div};
-     if(rect.bottom>top+1)break;
-   }
+   const pair=this.pageAt(top+1,pdf);
    if(!pair)return;
    const dest=pair.target.getBoundingClientRect();
    const progress=Math.max(0,Math.min(1,(top-pair.rect.top)/pair.rect.height));

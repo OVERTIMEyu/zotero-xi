@@ -1,4 +1,4 @@
-// LitMTrans 2.1.10 owns the scene and gestures. Xi supplies in-memory page textures.
+// LitMTrans 2.1.11 owns the scene and gestures. Xi supplies in-memory page textures.
 var XiBook=class {
  constructor(study,left,right,pages,restore){
    this.study=study;this.p=study.p;this.pages=pages;this.restore=restore;
@@ -22,12 +22,16 @@ var XiBook=class {
    const frame=this.view=await this.frame("book/index.xhtml",s.book,"position:absolute;inset:0;width:100%;height:100%;z-index:5;border:none");
    const w=frame.contentWindow.wrappedJSObject||frame.contentWindow,reader=this.reader=w.LitMTransBookReader;
    const overlay=frame.contentDocument.getElementById("book-reader-overlay");
-   // Bound texture memory for large or high-DPI windows.
-   reader.maxPageWidth=Math.min(reader.maxPageWidth,2304);
+   // Let the renderer choose its device and GPU-specific texture limit.
+   this.SH=bridge(p.win).SH;
+   this.targets=new Map();
    reader.mount(overlay,{
      getInfo:()=>({sourcePageCount:n,translationPageCount:paired?n:0,translationAvailable:paired}),
      renderPage:opts=>this.render(opts),
      readingBox:(page,pt,pane)=>this.find({page,point:pt,pane})?.box,
+     mediaAt:loc=>this.find(loc)?.image,
+     references:(pane,page)=>this.references(pane,page),
+     showReference:detail=>this.showReference(detail),
      previewMedia:loc=>{
        const hit=this.find(loc);
        if(!hit?.image)return false;
@@ -46,6 +50,8 @@ var XiBook=class {
  close(){
    if(this.dead)return;
    this.dead=true;
+   this.showReference(null);
+   this.targets?.clear();
    const i=(this.reader?.currentPage||1)-1;
    if(this.onKey)this.view?.contentWindow?.removeEventListener("keydown",this.onKey,true);
    try{this.reader?.dispose();}catch(e){Zotero.debug(String(e));}
@@ -54,6 +60,142 @@ var XiBook=class {
    if(this.study.scene===this){
      this.study.scene=null;this.restore(i);
    }
+ }
+ // The native PDF uses glyph coordinates. Reflowed pages use ranges measured
+ // before the staging DOM is recycled. Never apply one pane's geometry to another.
+ savePage(pane,page,items){
+   this.maps.set(pane+page,items);
+   // Hover can reach a blank page while a turn is loading its first texture.
+   const r=this.reader;
+   r?.hoverPages?.delete(r.cacheKey(pane,page));
+ }
+ async references(pane,page){
+   const items=this.maps.get(pane+page);
+   if(!items||this.dead)return [];
+   const refs=items.flatMap(it=>it.refs||[]);
+   if(pane!=="source"||!items.some(i=>!i.refs))return refs;
+   for(const item of items){
+     for(const ref of this.SH.bookReferences(item.text)){
+       const rects=item.lines.filter(l=>l.at>=ref.start&&l.at<ref.end).map(l=>l.rect);
+       if(rects.length)refs.push({...ref,rects});
+     }
+   }
+   // Only read PDF annotations on demand. Text references remain usable on
+   // PDFs without annotations, and on versions that hide the PDF.js page.
+   try{
+     const viewer=this.p.sync.viewer,num=this.pages[page-1];
+     const view=viewer.getPageView(num)?.viewport;
+     if(!view||view.rotation)return refs;
+     const pdf=await viewer.pdfDocument.getPage(num+1);
+     for(const link of await pdf.getAnnotations()){
+       if(this.dead)return [];
+       if(link.subtype!=="Link"||!link.rect)continue;
+       const [x,y,r,b]=view.convertToViewportRectangle(link.rect);
+       const rect=[Math.min(x,r)/view.width,Math.min(y,b)/view.height,Math.max(x,r)/view.width,Math.max(y,b)/view.height];
+       if(/^https?:\/\//i.test(link.url)){
+         refs.push({kind:"url",url:link.url,rects:[rect]});
+       }else if(link.dest){
+         let label="";
+         for(const it of items)for(const line of it.lines){
+           const [l,t,right,bottom]=line.rect;
+           if(this.SH.contains(rect,{x:(l+right)/2,y:(t+bottom)/2}))label+=it.text[line.at];
+         }
+         if(/^\d+(?:[,–-]\d+)*$/.test(label)){
+           const ref=this.SH.bookReferences("["+label+"]")[0];
+           if(ref)refs.push({...ref,rects:[rect]});
+         }
+       }
+     }
+   }catch(e){if(!this.dead)Zotero.debug("息 · PDF 链接 "+e);}
+   return refs;
+ }
+ index(pane){
+   if(this.targets.has(pane))return this.targets.get(pane);
+   const targets=new Map(),volume=this.volumes[pane],bib=[];
+   const add=(kind,no,value)=>{
+     const k=kind+":"+no.normalize("NFKC").toUpperCase();
+     if(!targets.has(k))targets.set(k,value);
+   };
+   let inRefs=false;
+   for(const el of volume.querySelectorAll(".block")){
+     const page=Number(el.closest(".sheet").dataset.page)+1;
+     const heading=el.querySelector("h1,h2,h3,h4,h5,h6");
+     if(heading){
+       const title=heading.textContent.trim();
+       inRefs=/^(?:\d+\.?\s*)?(?:references|bibliography|literature cited|参考文献|参考资料)[:：]?$/i.test(title);
+       const lead=this.SH.bookReferences(title).find(r=>r.start===0);
+       const number=title.match(/^(\d+(?:\.\d+)*|[IVXⅠ-Ⅻ]+)(?=[.、\s]|$)/i)?.[1];
+       const excerpt=el.nextElementSibling?.textContent?.trim().slice(0,150);
+       if(lead||number)add(lead?.kind||"section",lead?.number||number,{page,title,excerpt});
+     }
+     if(el.matches(".citation")||inRefs&&!heading){
+       const text=Array.from(el.querySelectorAll("li,p"),e=>e.textContent).join("\n")||el.textContent;
+       bib.push({type:"ref_text",text});
+       for(const line of text.split("\n")){
+         const n=line.match(/^\s*\[?(\d+)(?:\]|[.)])\s*/)?.[1];
+         if(n)add("citation",n,{page,title:line.trim()});
+       }
+       continue;
+     }
+     const plate=el.closest(".plate");
+     const table=el.querySelector("table");
+     if(plate||table||el.querySelector(".xi-caption")){
+       const caption=el.querySelector(".xi-caption")||el;
+       const title=(table&&caption.contains(table)?caption.textContent.split(table.textContent)[0]:caption.textContent).trim();
+       const lead=this.SH.bookReferences(title).find(r=>r.start===0);
+       if(lead?.kind==="figure"||lead?.kind==="table"){
+         const images=[...(el.closest(".panel")||plate||el).querySelectorAll("img")];
+         add(lead.kind,lead.number,{page,title,images,table});
+       }
+     }
+     for(const math of el.querySelectorAll(".katex-display")){
+       const tag=math.querySelector(".tag")?.textContent||math.parentElement.textContent;
+       const no=tag.trim().match(/[（(]([S\d.-]+)[）)]$/i)?.[1];
+       if(no)add("equation",no,{page,title:"公式 ("+no+")",math});
+     }
+   }
+   for(const [n,title] of this.SH.pdfBibliography([{blocks:bib}])){
+     targets.set("citation:"+n,{page:targets.get("citation:"+n)?.page,title});
+   }
+   this.targets.set(pane,targets);
+   return targets;
+ }
+ showReference(detail){
+   this.card?.remove();this.card=null;
+   if(this.dead||!detail)return;
+   const {pane,reference:ref}=detail,anchor=ref.anchor;
+   const lookup=n=>this.index(pane).get(ref.kind+":"+n)||
+     (pane==="translation"&&this.index("source").get(ref.kind+":"+n));
+   const entries=ref.kind==="url"?[{title:ref.url}]:(ref.numbers||[ref.number]).map(lookup).filter(Boolean);
+   if(!entries.length)return;
+   const a=this.p.add,host=this.study.book,card=this.card=a(host,"div","bookRef");
+   card.setAttribute("role","tooltip");
+   for(const {page,title,images,table,math,excerpt} of entries.slice(0,4)){
+     if(page)a(card,"small","","第 "+page+" 页");
+     if(images?.length){
+       const row=a(card,"div","bookRefImages");
+       for(const im of images.slice(0,4)){
+         const img=a(row,"img");
+         if(im.naturalWidth&&im.naturalHeight)img.style.aspectRatio=im.naturalWidth+" / "+im.naturalHeight;
+         img.src=im.src;
+       }
+     }
+     a(card,"div","bookRefTitle",title.slice(0,340));
+     if(excerpt)a(card,"div","bookExcerpt",excerpt);
+     if(math)card.append(math.cloneNode(true));
+     if(table){
+       const preview=a(card,"table");
+       for(const row of [...table.rows].slice(0,5))preview.append(row.cloneNode(true));
+     }
+   }
+   // Place beside the pointer when possible, keeping the cited line visible.
+   const w=host.clientWidth,h=host.clientHeight,cw=card.offsetWidth,ch=card.offsetHeight;
+   const left=anchor.left-cw-18,right=anchor.left+18;
+   const beside=right+cw<=w-8||left>=8;
+   const x=beside?(right+cw<=w-8?right:left):anchor.left-cw/2;
+   const y=beside?anchor.top-ch/2:anchor.bottom+ch+16<=h?anchor.bottom+8:anchor.top-ch-8;
+   card.style.left=Math.max(8,Math.min(w-cw-8,x))+"px";
+   card.style.top=Math.max(8,Math.min(h-ch-8,y))+"px";
  }
  find({page,point,pane}){
    const items=this.maps.get(pane+page)||[];
@@ -132,7 +274,7 @@ var XiBook=class {
          item.text+=ch.u+(ch.spaceAfter||ch.lineBreakAfter?" ":"");
        }
      }
-     this.maps.set("source"+key,items);
+     this.savePage("source",key,items);
    }
    return {...result,available:true};
  }
@@ -170,10 +312,16 @@ var XiBook=class {
          const range=SH.textRange(info.nodes,part.start,part.end);
          for(const rect of SH.relativeRects(range,area))lines.push({at:part.start,rect});
        }
-       items.push({id,box:[r.left/area.width,r.top/area.height,r.right/area.width,r.bottom/area.height],text,lines,
+       const refs=this.SH.bookReferences(info.text).map(ref=>({...ref,
+         rects:SH.relativeRects(SH.textRange(info.nodes,ref.start,ref.end),area)}));
+       for(const link of block.querySelectorAll("a[href]")){
+         const url=link.getAttribute("href");
+         if(/^https?:\/\//i.test(url))refs.push({kind:"url",url,rects:SH.relativeRects(link,area)});
+       }
+       items.push({id,refs,box:[r.left/area.width,r.top/area.height,r.right/area.width,r.bottom/area.height],text,lines,
          image:sheet.querySelector('[data-block="'+id+'"] img')});
      }
-     this.maps.set(pane+key,items);
+     this.savePage(pane,key,items);
    }
    const snap=await this.stage.browsingContext.currentWindowGlobal.drawSnapshot(new p.win.DOMRect(0,0,800,area.height),Math.min(3.84,width/800),"white");
    const cv=elem(p.doc,"canvas");cv.width=snap.width;cv.height=snap.height;

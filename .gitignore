@@ -40,3 +40,5 @@
 !/tests/
 /tests/*
 !/tests/figures.cjs
+!/tests/layout-scroll.cjs
+!/tests/book.cjs

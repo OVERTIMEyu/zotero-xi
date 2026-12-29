@@ -286,3 +286,13 @@ header .quickModes button{gap:4px;padding-inline:7px;justify-content:center}
 .usage[open],.usage:hover{border-color:color-mix(in srgb,var(--action) 45%,var(--edge))}
 .codexPage .cacheCard{background:var(--soft)}
 .codexPage .hint{margin:5px 0 0}
+
+.bookRef{position:absolute;z-index:6;pointer-events:none;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:12px;box-shadow:0 12px 36px #10161226;padding:12px 15px;max-width:min(410px,calc(100% - 16px));width:max-content;max-height:min(calc(100% - 16px),520px);overflow:hidden;overflow-wrap:anywhere;font:14px/1.55 var(--ui)}
+.bookRef small{color:var(--muted);display:block;margin-bottom:4px}
+.bookRefImages{display:flex;justify-content:center;gap:4px;margin:0 auto 8px}
+.bookRefImages img{min-width:0;max-width:100%;max-height:min(27vh,230px);object-fit:contain}
+.bookRefTitle,.bookExcerpt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.bookRef:has(.bookRefImages) .bookRefTitle{-webkit-line-clamp:2}
+.bookExcerpt{opacity:.74;margin-top:5px}
+.bookRef table{table-layout:fixed;width:100%;font-size:12px;border-collapse:collapse}
+.bookRef :is(td,th){border:1px solid var(--rule);padding:2px 5px}

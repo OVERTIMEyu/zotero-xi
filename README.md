@@ -42,8 +42,8 @@
 
 | 选一个版本 | 下载 XPI |
 | --- | --- |
-| 首次使用，内置翻译核心 | [**独立版 ↓**](https://github.com/OVERTIMEyu/zotero-xi/releases/download/v0.12.1/xi-standalone-0.12.1.xpi) |
-| 已启用 [LitMTrans 2.1.10](https://github.com/SRT117/LitMTrans-Zotero/releases/tag/v2.1.10)，共用解析和译文 | [**依赖版 ↓**](https://github.com/OVERTIMEyu/zotero-xi/releases/download/v0.12.1/xi-companion-0.12.1.xpi) |
+| 首次使用，内置翻译核心 | [**独立版 ↓**](https://github.com/OVERTIMEyu/zotero-xi/releases/download/v0.12.3/xi-standalone-0.12.3.xpi) |
+| 已启用 [LitMTrans 2.1.11](https://github.com/SRT117/LitMTrans-Zotero/releases/tag/v2.1.11)，共用解析和译文 | [**依赖版 ↓**](https://github.com/OVERTIMEyu/zotero-xi/releases/download/v0.12.3/xi-companion-0.12.3.xpi) |
 
 在 Zotero 选择 **工具 → 插件 → ⚙ → 从文件安装插件**，选中下载的 XPI。打开 PDF，点击工具栏上的蓝色书页。
 
