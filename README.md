@@ -25,6 +25,8 @@
 | :--- | :--- | :--- |
 | 调整字号，两侧同步滚动 | 对照栏位和图表，点图放大 | 摊开双语书页，用方向键翻页 |
 
+**选译文，核对原句。** 在「研读」打开「选译文时同步选中原文」，拖选译文就能在 PDF 中选中对应原句。支持跨段和相邻两页。取消选择会清除同步选区，右键可选择保存为批注。
+
 ### 从打开论文到开始翻译
 
 <table>
@@ -42,8 +44,8 @@
 
 | 选一个版本 | 下载 XPI |
 | --- | --- |
-| 首次使用，内置翻译核心 | [**独立版 ↓**](https://github.com/OVERTIMEyu/zotero-xi/releases/download/v0.12.3/xi-standalone-0.12.3.xpi) |
-| 已启用 [LitMTrans 2.1.11](https://github.com/SRT117/LitMTrans-Zotero/releases/tag/v2.1.11)，共用解析和译文 | [**依赖版 ↓**](https://github.com/OVERTIMEyu/zotero-xi/releases/download/v0.12.3/xi-companion-0.12.3.xpi) |
+| 首次使用，内置翻译核心 | [**独立版 ↓**](https://github.com/OVERTIMEyu/zotero-xi/releases/download/v0.12.10/xi-standalone-0.12.10.xpi) |
+| 已启用 [LitMTrans 2.1.11](https://github.com/SRT117/LitMTrans-Zotero/releases/tag/v2.1.11)，共用解析和译文 | [**依赖版 ↓**](https://github.com/OVERTIMEyu/zotero-xi/releases/download/v0.12.10/xi-companion-0.12.10.xpi) |
 
 在 Zotero 选择 **工具 → 插件 → ⚙ → 从文件安装插件**，选中下载的 XPI。打开 PDF，点击工具栏上的蓝色书页。
 

@@ -18,7 +18,7 @@ figcaption,.caption-like{color:var(--muted);font-size:.88em}
 table{display:block;max-width:100%;overflow:auto;border-collapse:collapse;font-size:.89em}
 td,th{min-width:4.5em;overflow-wrap:normal;padding:5px 9px;border:1px solid var(--rule)}
 th{background:var(--soft)}
-.katex-display,pre{display:block;max-width:100%;overflow-x:auto;padding:.4em 0}
+pre{display:block;max-width:100%;overflow-x:auto;padding:.4em 0}
 .katex{font-size:1.05em}
 blockquote{border-left:3px solid var(--accent);padding-left:1em;margin-left:0}
 .progress{height:2px;flex:none;background:var(--accent);width:0}
@@ -46,6 +46,8 @@ section{position:relative}
 .chapter[aria-current]{color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,var(--paper));box-shadow:inset 3px 0 var(--accent)}
 .fileLine{justify-content:space-between;border-top:1px solid var(--rule);padding:6px 0}
 .fileLine:first-child{border:none}
+.fileFooter{flex:none;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 14px;border-top:1px solid var(--edge);font-size:12px;color:var(--muted)}
+.fileFooter button{margin-left:auto}
 .fileLine details{min-width:0}
 .fileLine summary,.opt{cursor:pointer}
 .filePath{overflow-wrap:anywhere;user-select:text;-moz-user-select:text;background:var(--soft);font:12px/1.6 Consolas,var(--ui);padding:5px 8px;border-radius:5px;margin-bottom:5px}
@@ -80,10 +82,13 @@ section{position:relative}
 .booking>:not(.book){display:none!important}
 .book{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 32%,#fff5df36,#6542201c),url("chrome://xireader/content/oak.jpg") center/cover #dfc5a4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;overflow:hidden;outline:none}
 .spread{display:flex;align-items:center;gap:1px;perspective:1800px}
-.volume{width:800px;flex:none;box-shadow:0 1px #deceb3,0 2px #faf1dc,0 3px #c3aa85,0 5px 9px #341a0738,0 17px 40px #341a072b}
+.volume{position:relative;isolation:isolate;overflow:hidden;width:800px;flex:none;box-shadow:0 1px #deceb3,0 2px #faf1dc,0 3px #c3aa85,0 5px 9px #341a0738,0 17px 40px #341a072b}
 .volume .sheet{color-scheme:light;background:#fff7e3;color:#392f22;margin:0;position:relative}
 .volume .sheet:after{position:absolute;inset:0;content:"";pointer-events:none;background:linear-gradient(90deg,transparent 90%,#5434110a 96%,#44230425 100%)}
 .volume+.volume .sheet:after{transform:scaleX(-1)}
+.volume .sheet.leaving{position:absolute;inset:0 auto auto 0;z-index:1;pointer-events:none;user-select:none}
+.pageLight{position:absolute;inset:0 0 0 -50%;width:100%;z-index:2;pointer-events:none;background:linear-gradient(90deg,transparent 36%,#8053240d 45%,#fff5ce80 49.7%,#fffdf2d9 49.94%,#4825044d 50%,#48250414 53%,transparent 63%)}
+.pageLight.reverse{background:linear-gradient(270deg,transparent 36%,#8053240d 45%,#fff5ce80 49.7%,#fffdf2d9 49.94%,#4825044d 50%,#48250414 53%,transparent 63%)}
 .turnbar{display:flex;gap:5px;align-items:center;background:light-dark(#fffaeff5,#342d26f2);backdrop-filter:blur(12px);padding:5px 12px;box-shadow:var(--shadow);border:1px solid var(--rim);border-radius:26px}
 .turnbar span{min-width:54px;text-align:center;font-variant-numeric:tabular-nums}
 .paperMark{position:absolute;background:rgba(25,102,210,.16);pointer-events:none;border-radius:3px}
@@ -172,7 +177,9 @@ footer .status{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overfl
 .choices>*{flex:none}
 .choices .segments{margin:5px 5px 6px}
 .choices .segments button{flex:1;padding:0 3px;gap:5px;justify-content:center;height:30px}
-.choices .tick{margin:2px 10px 4px}
+.choices .tick{margin:2px 10px 4px;cursor:default;flex-wrap:wrap}
+.choices .tick .segments{margin:0;flex:1;min-width:126px}
+.choices .tick .segments button{height:25px;white-space:nowrap}
 .separator{height:1px;background:var(--edge);margin:5px 3px;flex:none}
 .navRow,.engine{width:100%;min-width:0;text-align:left;justify-content:flex-start;gap:11px!important;height:34px;padding-inline:10px}
 .navRow .glyph:first-child,.engine .glyph:first-child,.shortcut .glyph{color:var(--action)}

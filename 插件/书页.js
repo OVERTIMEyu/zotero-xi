@@ -43,7 +43,13 @@ var XiBook=class {
    this.onKey=e=>{if(!this.dead)s.key(e);};
    frame.contentWindow.addEventListener("keydown",this.onKey,true);
    reader.applyTheme({background:p.host.style.getPropertyValue("--paper")});
-   await reader.open({initialPage:this.pages.indexOf(s.bookPage)+1,contentMode:paired?"paired":"source",hasTranslation:paired,allowPaired:paired,pageCountHint:n,translationPageCountHint:paired?n:0});
+   const pane=Zotero.Prefs.get("yidu.pane");
+   const contentMode=!paired||pane==="source"?"source":pane==="translated"?"translation":"paired";
+   if(paired)for(const btn of reader.ui.modeButtons)btn.addEventListener("click",()=>{
+     const choice={paired:"both",source:"source",translation:"translated"}[reader.contentMode];
+     if(choice&&!this.dead)Zotero.Prefs.set("yidu.pane",choice);
+   });
+   await reader.open({initialPage:this.pages.indexOf(s.bookPage)+1,contentMode,hasTranslation:paired,allowPaired:paired,pageCountHint:n,translationPageCountHint:paired?n:0});
    if(!reader.renderer)throw Error(reader.ui.statusEl.textContent||"WebGL 不可用");
    if(!this.dead)frame.focus();
  }
@@ -188,6 +194,7 @@ var XiBook=class {
        for(const row of [...table.rows].slice(0,5))preview.append(row.cloneNode(true));
      }
    }
+   XiStudy.fitMath(card);
    // Place beside the pointer when possible, keeping the cited line visible.
    const w=host.clientWidth,h=host.clientHeight,cw=card.offsetWidth,ch=card.offsetHeight;
    const left=anchor.left-cw-18,right=anchor.left+18;

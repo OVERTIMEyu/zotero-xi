@@ -58,6 +58,10 @@ with zipfile.ZipFile(src) as z:
         files['book/'+name if '/' not in name else name]=z.read(name)
     for name in ['book-reader.js','sentence-highlight.js']:
         files['book/'+name]=binary(source(name).replace('chrome://litmtrans/content/','chrome://xireader/content/'))
+    katex=z.read("assets/vendor/katex/katex.min.css").decode("utf8")
+    faces="".join(re.findall(r"@font-face\{[^}]*\}",katex))
+    if "KaTeX_Size2" not in faces:raise ValueError("Missing KaTeX display fonts")
+    files["bootstrap.js"]+=binary("\nvar xiMathFonts="+json.dumps(faces)+";\n")
     pixels=source('reader-images.js')
     files['figure.js']=binary("// Adapted from LitMTrans 2.1.11 reader-images.js (MIT, see book/LICENSE)\n"+pixels[pixels.index('  function applyThemePixels'):pixels.index('  function clearBackground')].replace('context, width, height)', 'context, width, height, theme)'))
     ui=source('workbench.xhtml')

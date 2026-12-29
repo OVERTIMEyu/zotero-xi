@@ -2,6 +2,23 @@ var standalone=false;
 var bundledCore=null;
 function currentCore(){return Zotero.LitMTransController||bundledCore;}
 var panels = new Map();
+// Gecko may apply the shadow stylesheet without registering its font faces
+// in the host document. Share only the bundled faces across panels.
+var mathFonts=new WeakMap();
+function attachMathFonts(doc,base){
+  let entry=mathFonts.get(doc);
+  if(!entry){
+    const style=elem(doc,"style");
+    (doc.head||doc.documentElement).append(style);
+    entry={style,base:null,users:0};mathFonts.set(doc,entry);
+  }
+  if(entry.base!==base){
+    entry.style.textContent=xiMathFonts.replaceAll("url(fonts/","url("+base+"fonts/");
+    entry.base=base;
+  }
+  entry.users++;
+  return ()=>{if(!--entry.users){entry.style.remove();mathFonts.delete(doc);}};
+}
 var xiChrome,kit, pluginID, baseURI,iconSource;
 function readerLogo(win){
   if(!iconSource)iconSource=(async()=>{
@@ -158,6 +175,15 @@ class Panel {
     this.tools=new ReaderTools(this,main,btn);
     this.progress=add(main,"div","progress");
     this.scroll.addEventListener("scroll",()=>this.position());
+    this.fitFormulas=()=>{
+      if(!this.dead&&this.paper.clientWidth)XiStudy.fitMath(this.paper);
+    };
+    this.math.onload=()=>{this.fitFormulas();this.doc.fonts.ready.then(this.fitFormulas);};
+    this.mathResize=new win.ResizeObserver(([entry])=>{
+      const w=entry.contentRect.width;
+      if(w!==this.mathWidth){this.mathWidth=w;if(w)this.fitFormulas();}
+    });
+    this.mathResize.observe(this.paper);
     this.font(0);
     this.ratio=Number(Zotero.Prefs.get("yidu.width"))||.49;
     this.resize=()=>{
@@ -194,7 +220,7 @@ class Panel {
   }
   dispose(){
     if(this.dead)return;
-    this.study.exit();this.study.destroy();this.remember();this.dead=true;this.cancel();this.observer.disconnect();
+    this.study.exit();this.study.destroy();this.remember();this.dead=true;this.cancel();this.observer.disconnect();this.mathResize.disconnect();this.releaseFonts?.();
     this.win.clearTimeout(this.timer);
     this.tools.close();this.host.remove();this.sync.dispose();panels.delete(this.reader);
     [this.parent.style.flexDirection,this.frame.style.minWidth,this.parent.style.display]=this.orig;
@@ -208,7 +234,7 @@ class Panel {
     }
     if(delta)this.sync.beforeReflow();
     const size=Math.max(12,Math.min(32,(Number(Zotero.Prefs.get("yidu.size"))||17)+delta));
-    this.paper.style.fontSize=size+"px";if(delta)Zotero.Prefs.set("yidu.size",size);
+    this.paper.style.fontSize=size+"px";if(delta){Zotero.Prefs.set("yidu.size",size);this.fitFormulas();}
   }
   remember(){
     if(!this.study?.sheets&&this.posKey&&this.scroll.clientHeight&&!this.busy)
@@ -251,7 +277,11 @@ class Panel {
   fail(e){this.note(e.message||String(e),true);Zotero.logError(e);}
   async refresh(){
     const {c,U}=bridge(this.win);
-    this.math.href=(c===bundledCore?"chrome://xicore":"chrome://litmtrans")+"/content/assets/vendor/katex/katex.min.css";
+    const base=(c===bundledCore?"chrome://xicore":"chrome://litmtrans")+"/content/assets/vendor/katex/";
+    if(this.fontBase!==base){
+      this.releaseFonts?.();this.releaseFonts=attachMathFonts(this.doc,base);this.fontBase=base;
+      this.math.href=base+"katex.min.css";
+    }
     const ctx=this.ctx=await c.attachmentContext(this.id);
     if(this.rt&&this.rt.controller!==c){this.rt.deepSeekBrowser?.remove();this.rt=null;this.showWeb(false);}
     this.rt??={controller:c,tabID:c.tabIDForAttachment(this.id),window:this.win,attachmentID:this.id,documentID:ctx.documentID,itemTitle:ctx.title};
@@ -315,13 +345,19 @@ class Panel {
       if(!/^(?:p|div|span|br|hr|sup|sub|del|s|b|i|u|em|strong|small|mark|a|h[1-6]|ul|ol|li|pre|code|blockquote|figure|figcaption|img|table|thead|tbody|tfoot|tr|th|td|caption|colgroup|col|svg|path|line|math|semantics|annotation|m(?:i|n|o|text|row|style|space|sup|sub|subsup|under|over|underover|table|tr|td|frac|root|sqrt|enclose|padded|phantom|multiscripts|prescripts))$/i.test(node.localName)){node.remove();continue;}
       for(const a of [...node.attributes]){
         if(a.name==="src"&&node.localName==="img"&&urls.has(a.value))continue;
+        // KaTeX emits position, italic correction and vertical offset together.
+        // Keep only its numeric declarations when stripping the positioning rule.
+        if(a.name==="style"&&node.matches(".katex .op-symbol")&&/position\s*:\s*relative/i.test(a.value)){
+          a.value=a.value.split(";").filter(d=>/^\s*(?:margin-right|top)\s*:\s*-?[\d.]+em\s*$/i.test(d)).join(";");
+        }
         if(a.name==="style"&&/^[a-z0-9;:.,%\s-]+$/i.test(a.value)&&!/(position|behavior|url|binding|background|content)\s*:/i.test(a.value))continue;
         if(!/^(class|title|alt|rowspan|colspan|aria-hidden|display|encoding|mathvariant|stretchy|height|width|viewBox|d|fill|preserveAspectRatio|vertical-align)$/.test(a.name))node.removeAttribute(a.name);
       }
     }
     const top=this.scroll.scrollTop;
     this.paper.replaceChildren(...Array.from(tmp.body.childNodes,n=>this.doc.importNode(n,true)));
-    this.study.typography();this.tools.outline();
+    this.study.typography();this.tools.outline();this.fitFormulas();
+    if(this.doc.fonts.status==="loading")this.doc.fonts.ready.then(this.fitFormulas);
     this.scroll.scrollTop=restore&&!saved?(Number(Zotero.Prefs.get(key))||0):top;
     this.position();this.sync.map(saved);
   }

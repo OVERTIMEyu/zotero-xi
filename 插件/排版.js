@@ -154,8 +154,10 @@ var XiPages=(()=>{
     const room=height*.91;
     const referenceBands=bands.filter(({columns:{left,right}})=>
       left?.lastElementChild?.classList.contains("citation")&&right?.firstElementChild?.classList.contains("citation"));
+    let mathFont=0;
     function measure(font,pictures){
       page.style.fontSize=font+"px";page.style.setProperty("--figScale",pictures);
+      if(font!==mathFont){XiStudy.fitMath(page);mathFont=font;}
       if(page.classList.contains("compact")){
         // Rebalance only contiguous references, preserving their reading order.
         for(const {columns:{left,right}} of referenceBands){
