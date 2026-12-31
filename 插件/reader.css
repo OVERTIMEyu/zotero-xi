@@ -770,3 +770,44 @@ section[data-material=glass] .drawer.toc .segments button[aria-pressed=true]{
 .toc mark {background:light-dark(#ffe6a6,#775118);color:inherit;border-radius:3px}
 .toc .tocWords>span:last-child {text-wrap:pretty}
 .toc .chapter:focus-visible {outline-offset:-2px}
+/* Static cards keep the same hit targets and scroll insets in both modes. */
+section[data-material=card] {
+  --card:light-dark(#fff,#282828);
+  --card-line:light-dark(#dadadd,#484848);
+  --tray:light-dark(#efeff1,#191919);
+  --elevation:none;
+  background:var(--paper)
+}
+section.empty[data-material=card] {background:light-dark(#f6f6f7,#191919)}
+section[data-material=card]::before,section[data-material=card]::after,
+section[data-material=card] .flipTop,section[data-material=card] .english::after {display:none}
+section[data-material=card] :is(header,footer,.drawer,.context,.startActions,.turnbar) {
+  background:var(--card)!important;border:1px solid var(--card-line)!important;
+  border-radius:14px;backdrop-filter:none!important;box-shadow:0 2px 0 light-dark(#00000008,#0003)!important
+}
+section[data-material=card] :is(.drawer,.context) {border-radius:16px}
+section[data-material=card] :is(header,footer,.drawer,.context,.startActions,.turnbar,.greeting) * {
+  box-shadow:none!important;text-shadow:none!important;background-image:none!important
+}
+section[data-material=card] :is(.segments,.sizes) {background:var(--tray)!important}
+section[data-material=card] .segments button[aria-pressed=true] {
+  background:var(--card)!important;color:var(--label)!important;box-shadow:inset 0 0 0 1px var(--card-line)!important
+}
+section[data-material=card] .drawer.toc .chapter[aria-current] {
+  background:var(--tray);border-radius:10px;border-color:transparent;color:var(--label)
+}
+section[data-material=card] :is(.emblem,.imageStage img,.startActions button),
+section[data-material=card]:has(>.lightbox)>:is(.scroll,.book,.web) {filter:none!important}
+section[data-material=card] :is(.flipCell,.flipCube,.flipFront,.emblem img,.startActions button) {transform:none!important;perspective:none}
+section[data-material=card] *,section[data-material=card] *::before,section[data-material=card] *::after {
+  animation:none!important;transition:none!important;scroll-behavior:auto
+}
+@media (prefers-contrast:more),(forced-colors:active){
+  section[data-material=card] {--card:var(--paper);--card-line:var(--ink);--label:var(--ink)}
+}
+section.empty[data-material=card]:not(.working) .startActions button.primary:enabled {
+  background:var(--action);color:var(--on-action)
+}
+section[data-material=card] .book {background:light-dark(#e7e7e7,#191919)}
+section[data-material=card] .volume .sheet::after {display:none}
+section[data-material=card] .imageTools {background:var(--card);border:1px solid var(--card-line)}

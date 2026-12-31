@@ -57,25 +57,61 @@ var XiUI=(()=>{
    const adjust=dir=>set(+input.value+step*dir);
    input.oninput=()=>set(+input.value);update();
  }
- // Gecko can render a live element into the floating controls, even when
- // backdrop-filter is unavailable above the native PDF. Never clone the paper.
+ function material(){
+   return Zotero.Prefs.get("yidu.testing.powerSave")===false
+     ? Zotero.Prefs.get("yidu.material")||"glass" : "card";
+ }
  function edges(p){
+   p.views.classList.add("viewSwitch");
+   Object.defineProperty(p,"readInset",{get:()=>p.webOpen?0:p.bar.offsetHeight+10});
+   const observer=new p.win.ResizeObserver(entries=>{
+     for(const {target} of entries){
+       const top=target===p.bar,h=target.offsetHeight;
+       if(h)p.main.style.setProperty(top?"--safe-top":"--safe-bottom",(h+(top?10:11))+"px");
+     }
+   });
+   observer.observe(p.bar);observer.observe(p.bottom);
+   const transparency=p.win.matchMedia("(prefers-reduced-transparency:no-preference)");
+   const contrast=p.win.matchMedia("(prefers-contrast:more),(forced-colors:active)");
+   let release;
+   function update(){
+     const mode=p.main.dataset.material=material();
+     const live=!contrast.matches&&(mode==="glass"||mode==="auto"&&transparency.matches);
+     if(live&&!release)release=glass(p);
+     if(!live&&release){release();release=null;}
+     p.tools.tocMaterial?.();
+     const toggle=p.tools.drawer.querySelector(".powerSave input");
+     if(toggle){
+       toggle.checked=mode==="card";
+       p.tools.drawer.querySelector(".finishes").hidden=toggle.checked;
+       for(const b of p.tools.drawer.querySelectorAll("[data-finish]"))
+         b.setAttribute("aria-pressed",String(b.dataset.finish===mode));
+     }
+   }
+   for(const media of [transparency,contrast])media.addEventListener("change",update);
+   update();
+   return {update,disconnect(){
+     for(const media of [transparency,contrast])media.removeEventListener("change",update);
+     observer.disconnect();release?.();
+   }};
+ }
+ // Only live glass registers the scrollport as a Gecko image source.
+ function glass(p){
    const id="xiScroll"+Zotero.Utilities.generateObjectKey();
    const bars=[p.bar,p.bottom,p.tools.drawer];
-   let bound=false;
+
    const less=p.win.matchMedia("(prefers-reduced-motion:reduce)");
    try{
      if(p.win.CSS.supports("background-image","-moz-element(#"+id+")")&&p.doc.mozSetImageElement){
        p.doc.mozSetImageElement(id,p.scroll);
-       bound=true;
        p.main.classList.add("liveGlass");
        for(const bar of bars)bar.style.setProperty("--xi-source","-moz-element(#"+id+")");
      }
    }catch(e){Zotero.logError(e);}
+   if(!p.main.classList.contains("liveGlass"))return;
    // One non-interactive highlight glides between the buttons of each row.
    const bar=p.bar,glint=p.add(bar,"span","xiGlint");
    glint.setAttribute("aria-hidden","true");
-   p.views.classList.add("viewSwitch");
    let gap=0,ticket=0,over=null,cx=0,cy=0;
    const hide=()=>{
      if(gap)p.win.clearTimeout(gap);
@@ -102,7 +138,7 @@ var XiUI=(()=>{
      glint.classList.add("lit");
    };
    const glide=e=>{
-     if(!bound||less.matches||p.main.dataset.material==="solid")return;
+     if(less.matches)return;
      const b=e.target.closest?.("button");
      if(e.pointerType==="touch"||b?.disabled)return hide();
      if(!b){
@@ -123,24 +159,28 @@ var XiUI=(()=>{
      glint.removeAttribute("style");
      const viewport=p.scroll.getBoundingClientRect();
      if(!viewport.width||!viewport.height)return;
-     for(const [i,bar] of bars.entries()){
+     for(const bar of bars){
        const r=bar.getBoundingClientRect();
        if(!r.width||!r.height)continue;
        // Align to the scrollport from the padding edge inside the 1px border.
        bar.style.setProperty("--xi-origin",(viewport.left-r.left-1)+"px "+(viewport.top-r.top-1)+"px");
-       if(i<2)p.main.style.setProperty(i?"--safe-bottom":"--safe-top",Math.ceil(r.height+(i?11:10))+"px");
      }
    };
-   Object.defineProperty(p,"readInset",{get:()=>p.webOpen?0:p.bar.offsetHeight+10});
    const observer=new p.win.ResizeObserver(size);
    for(const node of [p.scroll,...bars])observer.observe(node);
    p.tools.drawer.addEventListener("animationend",size);
-   return {disconnect(){
+   return ()=>{
+     bar.removeEventListener("pointermove",glide);
+     for(const event of ["pointerleave","pointercancel","focusout"])bar.removeEventListener(event,hide);
      p.tools.drawer.removeEventListener("animationend",size);
      hide();p.win.removeEventListener("blur",hide);
      observer.disconnect();
-     if(bound)p.doc.mozSetImageElement(id,null);
-   }};
+     glint.remove();p.main.classList.remove("liveGlass");
+     for(const node of bars){
+       node.style.removeProperty("--xi-source");node.style.removeProperty("--xi-origin");
+     }
+     p.doc.mozSetImageElement(id,null);
+   };
  }
 
  function greeting(p,card){
@@ -167,5 +207,5 @@ var XiUI=(()=>{
      if(e.target===title.lastChild.firstChild){title.classList.add("arrived");title.classList.remove("replay");}
    });
  }
- return {edges,icon,symbol,group,separator,slider,greeting};
+ return {material,edges,icon,symbol,group,separator,slider,greeting};
 })();

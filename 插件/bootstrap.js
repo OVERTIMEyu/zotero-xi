@@ -147,7 +147,7 @@ class Panel {
     this.math=add(root,"link");this.math.rel="stylesheet";
     const handle=add(root,"div","handle"); handle.title="拖动调整宽度";
     const main=this.main=add(root,"section");
-    main.dataset.material=Zotero.Prefs.get("yidu.material")||"glass";
+    main.dataset.material=XiUI.material();
     const bar=this.bar=add(main,"header");
     bar.setAttribute("role","group");bar.setAttribute("aria-label","息工具");
     const btn=(target,txt,title,fn,cls="")=>{
@@ -268,7 +268,7 @@ class Panel {
     const book=a(card,"div","emblem");book.setAttribute("role","img");book.setAttribute("aria-label","息");
     const icon=a(book,"img");icon.src=baseURI+"logo.png";icon.alt="息";
     book.onpointermove=e=>{
-      if(this.win.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+      if(this.main.dataset.material==="card"||this.win.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
       const rect=book.getBoundingClientRect();
       icon.style.transform="perspective(360px) rotateX("+((.5-(e.clientY-rect.top)/rect.height)*18)+"deg) rotateY("+(((e.clientX-rect.left)/rect.width-.5)*22)+"deg) translateZ(8px)";
     };

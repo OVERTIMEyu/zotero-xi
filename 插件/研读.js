@@ -297,7 +297,7 @@ var XiStudy=class {
        const target=Math.min(pages.length-1,Math.max(0,index+dir));
        if(dir&&target===index)return;
        const previous=pages[index],volumes=[left,right].filter(Boolean);
-       const animate=dir&&Math.abs(target-index)===1&&!p.win.matchMedia("(prefers-reduced-motion: reduce)").matches;
+       const animate=dir&&Math.abs(target-index)===1&&p.main.dataset.material!=="card"&&!p.win.matchMedia("(prefers-reduced-motion: reduce)").matches;
        const fast=volumes.some(v=>v.stopTurn);
        for(const v of volumes)v.stopTurn?.();
        dir=Math.sign(dir);index=target;
@@ -365,7 +365,7 @@ var XiStudy=class {
        }
      };
      this.bookResize=new p.win.ResizeObserver(()=>draw());this.bookResize.observe(book);
-     draw();book.focus();if(!Zotero.Prefs.get("yidu.normal"))await open3D();
+     draw();book.focus();if(p.main.dataset.material!=="card"&&!Zotero.Prefs.get("yidu.normal"))await open3D();
    }catch(e){book.remove();this.exit();p.sync.enabled=prior;if(p.original!==orig){p.original=orig;p.draw(saved);}throw e;}
  }
  async open(tab){
@@ -427,16 +427,20 @@ var XiStudy=class {
      const native=a(label,"input");native.type="checkbox";native.setAttribute("role","switch");
      native.checked=p.sync.nativeEnabled;
      native.onchange=()=>{p.sync.nativeEnabled=native.checked;};
-     const surface=a(body,"div","tick","界面材质");
+     const power=a(body,"label","tick powerSave","省电模式");
+     power.title="使用纯色卡片，关闭玻璃取样和装饰动效。专注阅读默认使用普通模式，仍可手动进入 3D 书页。";
+     const toggle=a(power,"input");toggle.type="checkbox";toggle.setAttribute("role","switch");
+     const refreshMaterial=()=>{for(const panel of panels.values())panel.edges?.update();};
+     toggle.checked=p.main.dataset.material==="card";
+     toggle.onchange=()=>{Zotero.Prefs.set("yidu.testing.powerSave",toggle.checked);refreshMaterial();};
+     const surface=a(body,"div","tick finishes","界面材质");
+     surface.hidden=toggle.checked;
      const finishes=XiUI.group(p,surface,"界面材质");
      const mark=()=>{for(const choice of finishes.children)choice.setAttribute("aria-pressed",String(choice.dataset.finish===p.main.dataset.material));};
      for(const [value,title] of [["auto","随系统"],["glass","玻璃"],["solid","实色"]]){
        const choice=this.btn(finishes,title,title,()=>{
          Zotero.Prefs.set("yidu.material",value);
-         for(const panel of panels.values()){
-           panel.main.dataset.material=value;
-           for(const b of panel.tools.drawer.querySelectorAll("[data-finish]"))b.setAttribute("aria-pressed",String(b.dataset.finish===value));
-         }
+         refreshMaterial();
        });
        choice.dataset.finish=value;
      }

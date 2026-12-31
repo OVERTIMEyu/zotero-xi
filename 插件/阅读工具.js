@@ -392,9 +392,16 @@ var ReaderTools=class {
       button.style.setProperty("--lens",(view.left-r.left-1)+"px "+(view.top-r.top-1)+"px");
     };
     const resize=new p.win.ResizeObserver(lens);
-    resize.observe(list);resize.observe(p.scroll);
-    list.addEventListener("scroll",lens,{passive:true});
-    this.drawer.addEventListener("animationend",lens);
+    this.tocMaterial=()=>{
+      resize.disconnect();
+      this.drawer.removeEventListener("animationend",lens);
+      list.removeEventListener("scroll",lens);
+      if(!p.main.classList.contains("liveGlass"))return;
+      resize.observe(list);resize.observe(p.scroll);
+      list.addEventListener("scroll",lens,{passive:true});
+      this.drawer.addEventListener("animationend",lens);
+    };
+    this.tocMaterial();
     const track=(reveal=false)=>{
       if(!list.isConnected)return;
       const rect=p.scroll.getBoundingClientRect();
@@ -479,6 +486,7 @@ var ReaderTools=class {
     };
     p.scroll.addEventListener("scroll",scroll);
     this.tocCleanup=()=>{
+      this.tocMaterial=null;
       resize.disconnect();
       this.drawer.removeEventListener("animationend",lens);
       list.removeEventListener("scroll",lens);

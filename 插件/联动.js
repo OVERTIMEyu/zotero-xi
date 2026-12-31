@@ -805,7 +805,7 @@ class Link {
     this.column="right";this.driver=pointer==null?"tr":"pdf";this.turning=true;
     this.landing={...turn,dy};this.consumed=turn.idx;
     this.pdfPin=pointer==null?null:{page:turn.page,x:pointer};
-    const t0=this.w.performance.now(),duration=this.w.matchMedia("(prefers-reduced-motion: reduce)").matches?0:245;
+    const t0=this.w.performance.now(),duration=(this.p.main?.dataset?.material==="card"||this.w.matchMedia("(prefers-reduced-motion: reduce)").matches)?0:245;
     const tick=()=>{
       if(this.p.dead||this.p.hidden||!this.enabled){this.stopMotion();return;}
       const t=duration?clamp((this.w.performance.now()-t0)/duration,0,1):1;
@@ -1058,7 +1058,7 @@ class Link {
     this.stopMotion();
     const distance=Math.abs(pos-el.scrollTop);
     if(distance<=1)return;
-    if(immediate||distance<el.clientHeight*.28||this.w.matchMedia("(prefers-reduced-motion: reduce)").matches){
+    if(immediate||distance<el.clientHeight*.28||(this.p.main?.dataset?.material==="card"||this.w.matchMedia("(prefers-reduced-motion: reduce)").matches)){
       this.write(side,el,pos);return;
     }
     const motion=this.motion={side,pos};
