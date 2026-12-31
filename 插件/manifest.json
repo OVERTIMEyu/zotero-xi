@@ -1,12 +1,12 @@
 {
   "manifest_version": 2,
-  "name": "息 · 液态玻璃 · 依赖版",
+  "name": "息 · 轻量测试 · 依赖版",
   "icons": {"48": "logo.png", "96": "logo.png"},
   "version": "0.12.10",
   "description": "在原生 PDF 阅读器内查看流式译文。共用 LitMTrans 的解析、翻译与图片缓存。",
   "applications": {
     "zotero": {
-      "id": "yidu-glass@local.zotero",
+      "id": "yidu-testing@local.zotero",
       "strict_min_version": "10.0",
       "strict_max_version": "11.*",
       "update_url": "https://yidu.invalid/update.json"

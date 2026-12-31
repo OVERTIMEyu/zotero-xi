@@ -42,8 +42,8 @@ async function startup({id, rootURI}) {
   await Zotero.initializationPromise;
   // Both editions own the same reader entry and translation cache.
   const {AddonManager}=ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
-  if((await AddonManager.getAddonByID("yidu-reader@local.zotero"))?.isActive){
-    Services.prompt.alert(Zotero.getMainWindow(),"息 · 液态玻璃","原版「息」正在运行。请先停用原版，再重新启用液态玻璃版。");
+  for(const other of ["yidu-reader","yidu-glass"])if((await AddonManager.getAddonByID(other+"@local.zotero"))?.isActive){
+    Services.prompt.alert(Zotero.getMainWindow(),"息 · 轻量测试","请先停用正在运行的原版或玻璃版「息」，再重新启用测试版。");
     return;
   }
   xiChrome=Components.classes["@mozilla.org/addons/addon-manager-startup;1"].getService(Components.interfaces.amIAddonManagerStartup).registerChrome(Services.io.newURI(rootURI+"manifest.json"),[["content","xiglassreader",""]]);

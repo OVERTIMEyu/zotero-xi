@@ -9,7 +9,7 @@ def binary(s):return s.encode("utf8")
 def dump(obj):return binary(json.dumps(obj,ensure_ascii=False,indent=2))
 def publish(files,label):
     meta=json.loads(files['manifest.json'])
-    name=dist/f"息-液态玻璃-{label}-v{meta['version']}.xpi"
+    name=dist/f"息-轻量测试-{label}-v{meta['version']}.xpi"
     tmp=name.with_suffix(".tmp")
     for k,v in files.items():
         if '/' not in k and k.endswith(('.js','.mjs')):
@@ -108,7 +108,7 @@ async function stopCore(){
     files['prefs.js']=z.read("prefs.js")
     files['lit/manifest.json']=z.read('manifest.json')
 meta=json.loads(files['manifest.json'])
-meta['name']='息 · 液态玻璃 · 独立版'
+meta['name']='息 · 轻量测试 · 独立版'
 meta['description']='在原生 PDF 阅读器内翻译文献，支持双语对照、专注阅读与 PDF 导出。'
 files['manifest.json']=dump(meta)
 files['bootstrap.js']=binary(files['bootstrap.js'].decode('utf8').replace('var standalone=false;', 'var standalone=true;'))
