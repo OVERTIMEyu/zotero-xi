@@ -8,7 +8,7 @@ var XiBook=class {
    const p=this.p,frame=p.doc.createXULElement("browser");
    frame.setAttribute("type","content");frame.setAttribute("maychangeremoteness","true");
    frame.style.cssText=css;this.frames.push(frame);host.append(frame);
-   const url="chrome://xireader/content/"+src;
+   const url="chrome://xiglassreader/content/"+src;
    frame.setAttribute("src",url);
    for(let i=0;i<120&&!this.dead;i++){
      const d=frame.contentDocument;

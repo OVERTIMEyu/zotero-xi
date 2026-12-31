@@ -132,7 +132,7 @@ test("复制原文只交给剪贴板一个 MD 文件，缓存失效时不覆盖�
   assert.equal(writes.length,1);
 });
 for(const edition of ["独立版","依赖版"]){
-  const file=path.join(root,"安装包","息-"+edition+"-v"+version+".xpi");
+  const file=path.join(root,"安装包","息-液态玻璃-"+edition+"-v"+version+".xpi");
   const options={skip:!fs.existsSync(file)&&"请先运行构建脚本"};
   function modules(){
     const code=execFileSync("python",["-c",[

@@ -9,7 +9,7 @@ def binary(s):return s.encode("utf8")
 def dump(obj):return binary(json.dumps(obj,ensure_ascii=False,indent=2))
 def publish(files,label):
     meta=json.loads(files['manifest.json'])
-    name=dist/f"息-{label}-v{meta['version']}.xpi"
+    name=dist/f"息-液态玻璃-{label}-v{meta['version']}.xpi"
     tmp=name.with_suffix(".tmp")
     for k,v in files.items():
         if '/' not in k and k.endswith(('.js','.mjs')):
@@ -57,7 +57,7 @@ with zipfile.ZipFile(src) as z:
     for name in ['LICENSE','THIRD_PARTY_NOTICES.md','assets/vendor/three/LICENSE','assets/vendor/three/three.min.js']:
         files['book/'+name if '/' not in name else name]=z.read(name)
     for name in ['book-reader.js','sentence-highlight.js']:
-        files['book/'+name]=binary(source(name).replace('chrome://litmtrans/content/','chrome://xireader/content/'))
+        files['book/'+name]=binary(source(name).replace('chrome://litmtrans/content/','chrome://xiglassreader/content/'))
     katex=z.read("assets/vendor/katex/katex.min.css").decode("utf8")
     faces="".join(re.findall(r"@font-face\{[^}]*\}",katex))
     if "KaTeX_Size2" not in faces:raise ValueError("Missing KaTeX display fonts")
@@ -84,7 +84,7 @@ with zipfile.ZipFile(src) as z:
     add=set(scripts+['LICENSE','THIRD_PARTY_NOTICES.md','src/deepseek-web/DeepSeekActorParent.sys.mjs','src/deepseek-web/DeepSeekActorChild.sys.mjs'])
     add.update(n for n in z.namelist() if n.startswith(('assets/vendor/katex/','assets/vendor/licenses/','docs/licensing/')) and not n.endswith('/'))
     def private(s):
-        return s.replace("LitMTransDeepSeek","XiCoreDeepSeek").replace("litmtrans-deepseek","xi-core-deepseek").replace("litmtrans-data","xi-core-data").replace("ai-literature-translator-data","xi-core-legacy-data").replace("chrome://litmtrans/content/","chrome://xicore/content/")
+        return s.replace("LitMTransDeepSeek","XiCoreDeepSeek").replace("litmtrans-deepseek","xi-core-deepseek").replace("litmtrans-data","xi-core-data").replace("ai-literature-translator-data","xi-core-legacy-data").replace("chrome://litmtrans/content/","chrome://xiglasscore/content/")
     for n in sorted(add):
         body=z.read(n)
         if n=="src/secrets.js":
@@ -93,7 +93,7 @@ with zipfile.ZipFile(src) as z:
             body=binary(private(body.decode('utf8').replace("await this.migrateLegacyRoot();","/* Existing libraries are not migrated by Xi. */")))
         files["lit/"+n]=body
     code=between("var LitMTrans;","function shutdownAgentAcquisition")+between("var Cc =","function install()")
-    code+=between("async function startup(", "  const scripts = [").replace("async function startup(","async function startCore(").replace('["content", "litmtrans", ""]','["content", "xicore", ""]')
+    code+=between("async function startup(", "  const scripts = [").replace("async function startup(","async function startCore(").replace('["content", "litmtrans", ""]','["content", "xiglasscore", ""]')
     code+="  const scripts="+json.dumps(scripts)+";\n"
     code+=between('  for (const script of scripts)', '  LitMTrans.Utils.migrateLegacyPreferences')
     code+='''  LitMTransController=LitMTrans.createController({id,version,rootURI});
@@ -108,7 +108,7 @@ async function stopCore(){
     files['prefs.js']=z.read("prefs.js")
     files['lit/manifest.json']=z.read('manifest.json')
 meta=json.loads(files['manifest.json'])
-meta['name']='息 · 独立版'
+meta['name']='息 · 液态玻璃 · 独立版'
 meta['description']='在原生 PDF 阅读器内翻译文献，支持双语对照、专注阅读与 PDF 导出。'
 files['manifest.json']=dump(meta)
 files['bootstrap.js']=binary(files['bootstrap.js'].decode('utf8').replace('var standalone=false;', 'var standalone=true;'))

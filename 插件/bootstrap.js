@@ -40,7 +40,13 @@ function onMainWindowUnload({window}) {
 }
 async function startup({id, rootURI}) {
   await Zotero.initializationPromise;
-  xiChrome=Components.classes["@mozilla.org/addons/addon-manager-startup;1"].getService(Components.interfaces.amIAddonManagerStartup).registerChrome(Services.io.newURI(rootURI+"manifest.json"),[["content","xireader",""]]);
+  // Both editions own the same reader entry and translation cache.
+  const {AddonManager}=ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
+  if((await AddonManager.getAddonByID("yidu-reader@local.zotero"))?.isActive){
+    Services.prompt.alert(Zotero.getMainWindow(),"息 · 液态玻璃","原版「息」正在运行。请先停用原版，再重新启用液态玻璃版。");
+    return;
+  }
+  xiChrome=Components.classes["@mozilla.org/addons/addon-manager-startup;1"].getService(Components.interfaces.amIAddonManagerStartup).registerChrome(Services.io.newURI(rootURI+"manifest.json"),[["content","xiglassreader",""]]);
   pluginID=id; baseURI=rootURI;
   if(standalone){
     Services.scriptloader.loadSubScript(rootURI+"core.js");
@@ -65,6 +71,7 @@ async function startup({id, rootURI}) {
   }
 }
 async function shutdown() {
+  if(!xiChrome)return;
   Zotero.Reader.unregisterEventListener("renderToolbar",toolbar);
   for (const p of panels.values()) p.dispose();
   for (const r of Zotero.Reader._readers || []) {
@@ -140,6 +147,7 @@ class Panel {
     this.math=add(root,"link");this.math.rel="stylesheet";
     const handle=add(root,"div","handle"); handle.title="拖动调整宽度";
     const main=this.main=add(root,"section");
+    main.dataset.material=Zotero.Prefs.get("yidu.material")||"glass";
     const bar=this.bar=add(main,"header");
     bar.setAttribute("role","group");bar.setAttribute("aria-label","息工具");
     const btn=(target,txt,title,fn,cls="")=>{
@@ -184,6 +192,7 @@ class Panel {
       if(w!==this.mathWidth){this.mathWidth=w;if(w)this.fitFormulas();}
     });
     this.mathResize.observe(this.paper);
+    this.edges=XiUI.edges(this);
     this.font(0);
     this.ratio=Number(Zotero.Prefs.get("yidu.width"))||.49;
     this.resize=()=>{
@@ -220,7 +229,7 @@ class Panel {
   }
   dispose(){
     if(this.dead)return;
-    this.study.exit();this.study.destroy();this.remember();this.dead=true;this.cancel();this.observer.disconnect();this.mathResize.disconnect();this.releaseFonts?.();
+    this.study.exit();this.study.destroy();this.remember();this.dead=true;this.cancel();this.observer.disconnect();this.mathResize.disconnect();this.edges.disconnect();this.releaseFonts?.();
     this.win.clearTimeout(this.timer);
     this.tools.close();this.host.remove();this.sync.dispose();panels.delete(this.reader);
     [this.parent.style.flexDirection,this.frame.style.minWidth,this.parent.style.display]=this.orig;
@@ -256,7 +265,7 @@ class Panel {
   }
   welcome(){
     const a=this.add,card=a(this.paper,"div","greeting");
-    const book=a(card,"div","emblem");book.setAttribute("aria-hidden","true");
+    const book=a(card,"div","emblem");book.setAttribute("role","img");book.setAttribute("aria-label","息");
     const icon=a(book,"img");icon.src=baseURI+"logo.png";icon.alt="息";
     book.onpointermove=e=>{
       if(this.win.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
@@ -266,7 +275,7 @@ class Panel {
     book.onpointerleave=()=>icon.style.transform="";
     XiUI.greeting(this,card);
     const actions=a(card,"div","startActions");
-    actions.append(this.go,this.parse);
+    actions.append(this.provider,this.go,this.parse);
     this.parse.hidden=false;
   }
   actionLabel(){
@@ -277,7 +286,7 @@ class Panel {
   fail(e){this.note(e.message||String(e),true);Zotero.logError(e);}
   async refresh(){
     const {c,U}=bridge(this.win);
-    const base=(c===bundledCore?"chrome://xicore":"chrome://litmtrans")+"/content/assets/vendor/katex/";
+    const base=(c===bundledCore?"chrome://xiglasscore":"chrome://litmtrans")+"/content/assets/vendor/katex/";
     if(this.fontBase!==base){
       this.releaseFonts?.();this.releaseFonts=attachMathFonts(this.doc,base);this.fontBase=base;
       this.math.href=base+"katex.min.css";
@@ -329,6 +338,8 @@ class Panel {
       this.paper.replaceChildren();this.sync.map();
       this.welcome();return;
     }
+    // Return the same engine picker to its toolbar slot when streaming starts.
+    if(this.provider.parentNode!==this.bar)this.busyIcon.after(this.provider);
     this.bar.insertBefore(this.go,this.webBtn);
     this.bottom.insertBefore(this.parse,this.tools.files);this.parse.hidden=true;
     const {M,U}=bridge(this.win);
@@ -384,6 +395,7 @@ class Panel {
     this.useCodex=Zotero.Prefs.get("yidu.engine")==="codex";
     this.provider.textContent=this.useCodex?"Codex":"DeepSeek";
     XiUI.icon(this.provider,"down",12,"append");
+    this.provider.setAttribute("aria-label","选择翻译引擎，当前为 "+this.provider.textContent);
     this.webBtn.hidden=this.useCodex;
     if(this.useCodex&&this.webOpen)this.showWeb(false);
     this.go.title=this.busy?"停止当前任务":"使用 "+this.provider.textContent+" 翻译全文";

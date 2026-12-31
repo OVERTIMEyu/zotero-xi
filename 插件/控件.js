@@ -1,6 +1,7 @@
 // Shared controls for the reader's shadow root. Icons retain intrinsic geometry without CSS.
 var XiUI=(()=>{
  const paths={
+   search:"M18 11a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 5 5",
    book:"M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14",
    flow:"M4 5h16M4 10h11M4 15h16M4 20h12",
    layout:"M3 4h18v16H3z M12 4v16M6 8h3 M6 12h3 M15 8h3 M15 12h3 M15 16h3",
@@ -56,7 +57,94 @@ var XiUI=(()=>{
    const adjust=dir=>set(+input.value+step*dir);
    input.oninput=()=>set(+input.value);update();
  }
+ // Gecko can render a live element into the floating controls, even when
+ // backdrop-filter is unavailable above the native PDF. Never clone the paper.
+ function edges(p){
+   const id="xiScroll"+Zotero.Utilities.generateObjectKey();
+   const bars=[p.bar,p.bottom,p.tools.drawer];
+   let bound=false;
+   const less=p.win.matchMedia("(prefers-reduced-motion:reduce)");
+   try{
+     if(p.win.CSS.supports("background-image","-moz-element(#"+id+")")&&p.doc.mozSetImageElement){
+       p.doc.mozSetImageElement(id,p.scroll);
+       bound=true;
+       p.main.classList.add("liveGlass");
+       for(const bar of bars)bar.style.setProperty("--xi-source","-moz-element(#"+id+")");
+     }
+   }catch(e){Zotero.logError(e);}
+   // One non-interactive highlight glides between the buttons of each row.
+   const bar=p.bar,glint=p.add(bar,"span","xiGlint");
+   glint.setAttribute("aria-hidden","true");
+   p.views.classList.add("viewSwitch");
+   let gap=0,ticket=0,over=null,cx=0,cy=0;
+   const hide=()=>{
+     if(gap)p.win.clearTimeout(gap);
+     gap=0;
+     if(ticket)p.win.cancelAnimationFrame(ticket);
+     ticket=0;over=null;glint.classList.remove("lit");
+   };
+   const paint=()=>{
+     ticket=0;
+     if(!over?.isConnected||over.disabled||!over.clientWidth)return hide();
+     const a=bar.getBoundingClientRect(),b=over.getBoundingClientRect();
+     // Stretch briefly on entry, then settle while the light follows the pointer.
+     if(glint.classList.contains("lit")&&glint.dataset.key!==over.textContent){
+       glint.getAnimations().filter(a=>a.id==="xiRipple").forEach(a=>a.cancel());
+       glint.animate([{scale:"1 1"},{scale:"1.08 .96",offset:.45},{scale:"1 1"}],{id:"xiRipple",duration:220,easing:"ease-out"});
+     }
+     glint.dataset.key=over.textContent;
+     const x=Math.min(1,Math.max(0,(cx-b.left)/b.width)),y=Math.min(1,Math.max(0,(cy-b.top)/b.height));
+     const style=glint.style;
+     style.width=b.width+"px";style.height=b.height+"px";
+     style.transform="translate3d("+(b.left-a.left-bar.clientLeft+(x-.5)*5)+"px,"+(b.top-a.top-bar.clientTop+(y-.5)*2)+"px,0)";
+     style.setProperty("--glow-x",(x*100).toFixed(1)+"%");
+     style.setProperty("--glow-y",(y*22).toFixed(1)+"%");
+     glint.classList.add("lit");
+   };
+   const glide=e=>{
+     if(!bound||less.matches||p.main.dataset.material==="solid")return;
+     const b=e.target.closest?.("button");
+     if(e.pointerType==="touch"||b?.disabled)return hide();
+     if(!b){
+       if(over&&!gap)gap=p.win.setTimeout(hide,65);
+       return;
+     }
+     if(gap){p.win.clearTimeout(gap);gap=0;}
+     over=b;cx=e.clientX;cy=e.clientY;
+     if(!ticket)ticket=p.win.requestAnimationFrame(paint);
+   };
+   bar.addEventListener("pointermove",glide);
+   bar.addEventListener("pointerleave",hide);
+   bar.addEventListener("pointercancel",hide);
+   bar.addEventListener("focusout",hide);
+   p.win.addEventListener("blur",hide);
+   const size=()=>{
+     hide();
+     glint.removeAttribute("style");
+     const viewport=p.scroll.getBoundingClientRect();
+     if(!viewport.width||!viewport.height)return;
+     for(const [i,bar] of bars.entries()){
+       const r=bar.getBoundingClientRect();
+       if(!r.width||!r.height)continue;
+       // Align to the scrollport from the padding edge inside the 1px border.
+       bar.style.setProperty("--xi-origin",(viewport.left-r.left-1)+"px "+(viewport.top-r.top-1)+"px");
+       if(i<2)p.main.style.setProperty(i?"--safe-bottom":"--safe-top",Math.ceil(r.height+(i?11:10))+"px");
+     }
+   };
+   Object.defineProperty(p,"readInset",{get:()=>p.webOpen?0:p.bar.offsetHeight+10});
+   const observer=new p.win.ResizeObserver(size);
+   for(const node of [p.scroll,...bars])observer.observe(node);
+   p.tools.drawer.addEventListener("animationend",size);
+   return {disconnect(){
+     p.tools.drawer.removeEventListener("animationend",size);
+     hide();p.win.removeEventListener("blur",hide);
+     observer.disconnect();
+     if(bound)p.doc.mozSetImageElement(id,null);
+   }};
+ }
+
  function greeting(p,card){
+
    const h=new Date().getHours(),part=h<5?0:h<11?1:h<14?2:h<18?3:4;
    const cn=["您好","早上好","中午好","下午好","晚上好"][part]+"，研究员！";
    const en=["Hello","Good morning","Good afternoon","Good afternoon","Good evening"][part]+", Researcher!";
@@ -79,5 +167,5 @@ var XiUI=(()=>{
      if(e.target===title.lastChild.firstChild){title.classList.add("arrived");title.classList.remove("replay");}
    });
  }
- return {icon,symbol,group,separator,slider,greeting};
+ return {edges,icon,symbol,group,separator,slider,greeting};
 })();

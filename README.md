@@ -1,3 +1,14 @@
+# 息 · 液态玻璃试验分支
+
+本分支 `design/liquid-glass` 与主线分开构建。下方官网和 Release 链接指向常规版。
+
+- 从本目录执行 `python 构建.py`，在「安装包」中选择一个名称包含「液态玻璃」的 XPI。独立版内置翻译模块，依赖版需要 LitMTrans 2.1.11。
+- 分支使用单独的插件 ID `yidu-glass@local.zotero`。同一 Zotero 配置请先停用原版，再启用试验版。切回时先停用试验版。二者共用原有阅读设置和文献缓存，清理缓存会影响另一版。
+- 「研读 → 界面材质」提供玻璃、随系统和实色。未设置时使用玻璃。玻璃效果由 Gecko 在滚动区域上绘制，布局和文字不随高光拉伸。无实时背景支持时保留普通控件。减少动态效果会停用指针跟随。
+- 只测试样式时可使用单独的 Zotero 配置，避免更改日常的阅读偏好。
+
+---
+
 <p align="center">
   <a href="https://overtimeyu.github.io/zotero-xi/"><img src="docs/logo.png" width="104" alt="息 Xi · 蓝色书页"></a>
 </p>

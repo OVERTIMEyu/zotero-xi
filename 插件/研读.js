@@ -122,12 +122,12 @@ var XiStudy=class {
    const pdf=side==="pdf",from=pdf?container:tr,to=pdf?tr:container;
    if(!force&&Math.abs(s.echo[side]-from.scrollTop)<1.5)return;
    delete s.echo[side];
-   const top=from.getBoundingClientRect().top;
+   const top=from.getBoundingClientRect().top+(pdf?0:p.readInset||0);
    const pair=this.pageAt(top+1,pdf);
    if(!pair)return;
    const dest=pair.target.getBoundingClientRect();
    const progress=Math.max(0,Math.min(1,(top-pair.rect.top)/pair.rect.height));
-   if(dest.height)s.write(pdf?"tr":"pdf",to,to.scrollTop+dest.top-to.getBoundingClientRect().top+progress*dest.height);
+   if(dest.height)s.write(pdf?"tr":"pdf",to,to.scrollTop+dest.top-to.getBoundingClientRect().top-(pdf?p.readInset||0:0)+progress*dest.height);
  }
  preview(image){this.closePreview?.();new XiMedia(this,image);}
  clearImages(){
@@ -257,7 +257,7 @@ var XiStudy=class {
      this.bookResize?.disconnect();this.turn=null;this.focus=false;this.book.remove();this.book=null;p.host.style.cssText=this.previous;
      p.main.classList.remove("booking");p.resize();p.sync.enabled=this.priorSync;p.sync.label();
      const row=p.sync.rows.find(r=>r.b.page===this.bookPage);
-     if(row){p.sync.update();p.scroll.scrollTop=row.btop;p.sync.driver="tr";}
+     if(row){p.sync.update();p.scroll.scrollTop=row.btop-(p.readInset||0);p.sync.driver="tr";}
      p.sync.schedule();
    }
    this.leaveLayout();this.updateModes();
@@ -319,11 +319,12 @@ var XiStudy=class {
            this.turnPaper(volume,old,current,dir,delay,fast);
          }
        }
+       for(const b of controls.querySelectorAll("[data-pane]"))b.setAttribute("aria-pressed",String(b.dataset.pane===side));
        label.textContent=(index+1)+" / "+pages.length;prev.disabled=!index;next.disabled=index===pages.length-1;
      };
      const prev=this.btn(controls,"‹","上一页",()=>draw(-1)),label=a(controls,"span");
      const next=this.btn(controls,"›","下一页",()=>draw(1));
-     if(right)for(const [v,n] of [["source","原文"],["both","对照"],["translated","译文"]])this.btn(controls,n,n,()=>{side=v;Zotero.Prefs.set("yidu.pane",v);draw();});
+     if(right)for(const [v,n] of [["source","原文"],["both","对照"],["translated","译文"]])this.btn(controls,n,n,()=>{side=v;Zotero.Prefs.set("yidu.pane",v);draw();}).dataset.pane=v;
      const open3D=async()=>{
        if(this.scene||!this.focus)return;
        left.stopTurn?.();right?.stopTurn?.();
@@ -387,7 +388,13 @@ var XiStudy=class {
    p.win.requestAnimationFrame(()=>{
      if(!body.isConnected)return;
      if(engineTab&&owner===p.provider){
-       const x=owner.getBoundingClientRect().left-p.main.getBoundingClientRect().left;
+       const pos=owner.getBoundingClientRect(),panel=p.main.getBoundingClientRect();
+       const x=pos.left-panel.left;
+       if(p.main.classList.contains("empty")){
+         const bottom=pos.bottom-panel.top+10,top=pos.top-panel.top-d.offsetHeight-10;
+         const y=bottom+d.offsetHeight+8<=panel.height?bottom:top>=8?top:(panel.height-d.offsetHeight)/2;
+         d.style.setProperty("--picker-y",Math.max(6,y)+"px");
+       }
        d.style.left=Math.max(6,Math.min(x,p.main.clientWidth-d.offsetWidth-6))+"px";d.style.right="auto";
      }
      if(owner.matches(":focus-visible"))body.querySelector("button:not(:disabled),input")?.focus({preventScroll:true});
@@ -420,6 +427,20 @@ var XiStudy=class {
      const native=a(label,"input");native.type="checkbox";native.setAttribute("role","switch");
      native.checked=p.sync.nativeEnabled;
      native.onchange=()=>{p.sync.nativeEnabled=native.checked;};
+     const surface=a(body,"div","tick","界面材质");
+     const finishes=XiUI.group(p,surface,"界面材质");
+     const mark=()=>{for(const choice of finishes.children)choice.setAttribute("aria-pressed",String(choice.dataset.finish===p.main.dataset.material));};
+     for(const [value,title] of [["auto","随系统"],["glass","玻璃"],["solid","实色"]]){
+       const choice=this.btn(finishes,title,title,()=>{
+         Zotero.Prefs.set("yidu.material",value);
+         for(const panel of panels.values()){
+           panel.main.dataset.material=value;
+           for(const b of panel.tools.drawer.querySelectorAll("[data-finish]"))b.setAttribute("aria-pressed",String(b.dataset.finish===value));
+         }
+       });
+       choice.dataset.finish=value;
+     }
+     mark();
      XiUI.separator(p,body);
      for(const [tabName,label,key] of [["AI 助手","翻译引擎","engine"],["连接 Codex","连接 Codex","engine"],["设置","翻译设置","sliders"],["数据管理","数据管理","storage"],["导出 PDF","导出 PDF","export"]]){
        const b=act(label,()=>this.open(tabName),"navRow");
@@ -553,12 +574,12 @@ var XiStudy=class {
    p.sync.enabled=this.oldSync;p.sync.label();p.sync.button.disabled=!p.sync.rows.length;
    p.sync.update();
    const row=p.sync.rows.find(r=>r.b.page===n);
-   if(row)p.scroll.scrollTop=row.btop;
+   if(row)p.scroll.scrollTop=row.btop-(p.readInset||0);
    p.sync.schedule();
  }
  currentPage(){
    const r=this.p.scroll.getBoundingClientRect();
-   return Number([...this.sheets.children].find(x=>x.getBoundingClientRect().bottom>r.top+40)?.dataset.page||0);
+   return Number([...this.sheets.children].find(x=>x.getBoundingClientRect().bottom>r.top+(this.p.readInset||0)+12)?.dataset.page||0);
  }
  scale(){
    if(!this.sheets)return;
@@ -631,7 +652,7 @@ var XiStudy=class {
    this.links=this.compose(this.sheets,p.sync.rows);p.paper.hidden=true;this.scale();this.updateModes();
    const page=this.sheets.querySelector('[data-page="'+n+'"]');
    if(this.oldSync)this.layoutFollow("pdf",true);
-   else if(page)p.scroll.scrollTop+=page.getBoundingClientRect().top-p.scroll.getBoundingClientRect().top;
+   else if(page)p.scroll.scrollTop+=page.getBoundingClientRect().top-p.scroll.getBoundingClientRect().top-(p.readInset||0);
    p.note("排版阅读");
  }
  async exportPDF(layout){
@@ -648,9 +669,9 @@ var XiStudy=class {
      p.mode.disabled=true;
      await Promise.all([...p.paper.querySelectorAll("img")].map(im=>im.decode()));
      frame.style.cssText="position:fixed;left:-10000px;top:0;width:800px;height:1132px;border:none";
-     p.doc.documentElement.append(frame);frame.setAttribute("src","chrome://xireader/content/print.xhtml");
-     for(let k=0;k<100&&(!frame.contentDocument?.documentURI?.startsWith("chrome://xireader/")||!frame.contentDocument.body);k++)await new Promise(resolve=>p.win.setTimeout(resolve,50));
-     const d=frame.contentDocument||frame.contentWindow?.document;if(!d?.body||!d.documentURI.startsWith("chrome://xireader/"))throw Error("未能初始化打印页");
+     p.doc.documentElement.append(frame);frame.setAttribute("src","chrome://xiglassreader/content/print.xhtml");
+     for(let k=0;k<100&&(!frame.contentDocument?.documentURI?.startsWith("chrome://xiglassreader/")||!frame.contentDocument.body);k++)await new Promise(resolve=>p.win.setTimeout(resolve,50));
+     const d=frame.contentDocument||frame.contentWindow?.document;if(!d?.body||!d.documentURI.startsWith("chrome://xiglassreader/"))throw Error("未能初始化打印页");
      const a=(parent,n)=>parent.appendChild(d.createElementNS("http://www.w3.org/1999/xhtml",n));
      const style=a(d.head,"style");
      style.textContent=XiStudy.printCSS+(layout?"@page{size:800px 1132px;margin:0}":"@page{size:A4;margin:18mm 17mm}");
