@@ -626,13 +626,41 @@ var XiStudy=class {
        a(location,"span","","当前位置");
        const current=a(location,"span","storagePath");
        const scheduled=a(body,"div","hint storagePending");
+       // Native title tooltips wrap Windows drive prefixes. The top layer can span both reader panes.
+       const preview=a(body,"div","storagePreview");
+       preview.setAttribute("popover","manual");
+       preview.setAttribute("aria-hidden","true");
+       const dismiss=()=>{if(preview.matches(":popover-open"))preview.hidePopover();};
+       for(const field of [current,scheduled]){
+         field.tabIndex=0;
+         const reveal=()=>{
+           if(!field.isConnected||!field.textContent||field.scrollWidth<=field.clientWidth)return;
+           preview.textContent=field.textContent;
+           preview.showPopover();
+           const r=field.getBoundingClientRect(),box=preview.getBoundingClientRect();
+           preview.style.left=Math.max(8,Math.min(r.left,p.win.innerWidth-box.width-8))+"px";
+           preview.style.top=(r.bottom+box.height+14<p.win.innerHeight?r.bottom+6:r.top-box.height-6)+"px";
+           preview.scrollLeft=0;
+         };
+         field.onpointerenter=field.onfocus=reveal;
+         field.onpointerleave=field.onblur=dismiss;
+         field.onpointermove=e=>{
+           if(!preview.matches(":popover-open")||preview.scrollWidth<=preview.clientWidth)return;
+           const r=field.getBoundingClientRect();
+           preview.scrollLeft=(preview.scrollWidth-preview.clientWidth)*(e.clientX-r.left)/r.width;
+         };
+         field.onkeydown=e=>{
+           if(e.key==="Escape"&&preview.matches(":popover-open")){e.stopPropagation();dismiss();}
+         };
+       }
+       body.addEventListener("scroll",dismiss,{passive:true});
        const showLocation=()=>{
          const {path,pending}=c.storageLocation();
          const label=pending?"取消迁移":"迁移插件数据";
          migrate.textContent=label;migrate.title=label;migrate.setAttribute("aria-label",label);XiUI.icon(migrate,"storage");
-         current.textContent=current.title=path;
+         current.textContent=path;
          scheduled.hidden=!pending;
-         scheduled.textContent=scheduled.title=pending||"";
+         scheduled.textContent=pending||"";
        };
        showLocation();
      }else hint(standalone?"当前翻译核心暂不支持迁移，请先更新。":"迁移插件数据需要启用 LitMTrans 2.2.0 或更高版本。");

@@ -301,6 +301,10 @@ header .quickModes button{gap:4px;padding-inline:7px;justify-content:center}
 .storageLocation{display:flex;gap:8px;align-items:baseline}
 .storagePath,.storagePending{overflow:hidden;text-overflow:ellipsis;user-select:text}
 .storagePath{min-width:0;direction:ltr;unicode-bidi:isolate}
+.storagePreview[popover]{position:fixed;inset:auto;margin:0;width:max-content;max-width:calc(100vw - 16px);
+  white-space:nowrap;direction:ltr;overflow:hidden;pointer-events:none;padding:7px 11px;
+  font:12px/1.5 var(--ui);background:var(--paper);color:var(--ink);border:0;border-radius:10px;box-shadow:var(--shadow)}
+.storagePreview::backdrop{pointer-events:none}
 .dataBody .summaryBar{background:var(--tint)}
 .usage summary{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:500}
 .usage summary small{flex:none;color:var(--action);font-size:11px;font-variant-numeric:tabular-nums;margin-left:auto}
