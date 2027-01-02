@@ -599,15 +599,43 @@ var XiStudy=class {
            migrate.disabled=false;showLocation();
          }
        },"navRow");
-       const location=hint("");location.classList.add("storageLocation");
+       const row=a(body,"div","migrationRow");
+       row.append(migrate);
+       const info=this.btn(row,"","迁移说明",()=>explain(true),"migrationInfo");
+       info.removeAttribute("title");
+       XiUI.icon(info,"help",17);
+       const tip=a(row,"div","migrationTip","迁移全部文献缓存，原始 PDF 不变。\n重启 Zotero 后生效，重启前可取消。");
+       tip.hidden=true;tip.id="xiMigrationTip";tip.setAttribute("role","tooltip");
+       info.setAttribute("aria-describedby",tip.id);
+       const explain=visible=>{
+         tip.hidden=!visible;
+         if(visible){
+           const room=row.getBoundingClientRect().top-body.getBoundingClientRect().top;
+           tip.classList.toggle("below",room<tip.offsetHeight+10);
+         }
+       };
+       info.onpointerenter=()=>explain(true);
+       info.onpointerleave=()=>explain(false);
+       info.onfocus=()=>explain(true);
+       info.onblur=()=>explain(false);
+       info.onkeydown=e=>{
+         if(e.key==="Escape"&&!tip.hidden){e.stopPropagation();explain(false);}
+       };
+       body.addEventListener("scroll",()=>explain(false),{passive:true});
+       const location=a(body,"div","hint storageLocation");
+       a(location,"span","","当前位置");
+       const current=a(location,"span","storagePath");
+       const scheduled=a(body,"div","hint storagePending");
        const showLocation=()=>{
          const {path,pending}=c.storageLocation();
          const label=pending?"取消迁移":"迁移插件数据";
          migrate.textContent=label;migrate.title=label;migrate.setAttribute("aria-label",label);XiUI.icon(migrate,"storage");
-         location.textContent="当前位置 "+path+"\n"+(pending||"迁移全部文献缓存和本地模型，与 LitMTrans 共用。原始 PDF 保持不变。");
+         current.textContent=current.title=path;
+         scheduled.hidden=!pending;
+         scheduled.textContent=scheduled.title=pending||"";
        };
        showLocation();
-     }else hint("迁移插件数据需要启用 LitMTrans 2.2.0 或更高版本。");
+     }else hint(standalone?"当前翻译核心暂不支持迁移，请先更新。":"迁移插件数据需要启用 LitMTrans 2.2.0 或更高版本。");
      const msg=a(body,"div","summaryBar","统计中");XiUI.icon(msg,"spinner");
      const all=await c.getStorageSummary(p.id);
      if(!body.isConnected)return;

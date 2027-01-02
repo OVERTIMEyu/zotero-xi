@@ -108,7 +108,7 @@ function toolbar({reader,doc,append}) {
 function bridge(win) {
   const c=currentCore();
   if (!c?.pipeline?.translateStream || !c?.parser?.loadParsed || !c?.rootURI)
-    throw Error(standalone?"翻译模块未就绪，请检查数据目录和 LitMTrans 启用状态后重启 Zotero。":"请先安装并启用 LitMTrans 2.2.0，再点刷新。");
+    throw Error(standalone?"翻译模块未就绪，请检查数据目录和插件启用状态后重启 Zotero。":"请先安装并启用 LitMTrans 2.2.0，再点刷新。");
   if (!kit || kit.c!==c) {
     const env={Zotero,DOMParser:win.DOMParser,TextEncoder:win.TextEncoder,TextDecoder:win.TextDecoder};
     for (const f of ["src/utils.js","assets/vendor/katex/katex.min.js","src/markdown.js"])

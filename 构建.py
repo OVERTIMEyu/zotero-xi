@@ -86,19 +86,27 @@ with zipfile.ZipFile(src) as z:
     add.update(n for n in z.namelist() if n.startswith(('assets/vendor/katex/','assets/vendor/licenses/','docs/licensing/')) and not n.endswith('/'))
     def private(s):
         return s.replace("LitMTransDeepSeek","XiCoreDeepSeek").replace("litmtrans-deepseek","xi-core-deepseek").replace("litmtrans-data","xi-core-data").replace("ai-literature-translator-data","xi-core-legacy-data").replace("chrome://litmtrans/content/","chrome://xiglasscore/content/")
+    # Translate bundled migration prompts only. Keep real paths and shared preference keys intact.
+    def migration_ui(s):
+        return (s.replace("LitMTrans数据迁移","息 · 数据迁移").replace("LitMTrans 数据迁移","息 · 数据迁移")
+                .replace("LitMTrans数据目录","息 · 数据目录").replace("正在迁移LitMTrans数据","正在迁移插件数据")
+                .replace("已有的litmtrans文件夹","已有的数据文件夹").replace("包含documents的litmtrans文件夹","包含 documents 的数据文件夹")
+                .replace("其中本地解析包 ${fmt(babelDocBytes)}、翻译引擎 ${fmt(edgeBytes)}、文献数据 ${fmt(documentsBytes)}、其他文件 ${fmt(otherBytes)}。","其中文献数据 ${fmt(documentsBytes)}。"))
     for n in sorted(add):
         body=z.read(n)
         if n=="src/secrets.js":
             body=body.replace(b'_findAll(origin = this.origin, realm = this.realm) {',b'_findAll(origin = this.origin, realm = this.realm) { if (parseInt(Zotero.version,10)>=11) return [];')
         if n.startswith("src/"):
             body=binary(private(body.decode('utf8').replace('if (!U.getPref?.("storageParent", "")) await this.migrateLegacyRoot();', '/* Skip legacy import. Explicit migration runs before init. */')))
+        if n in {"src/controller.js","src/storage.js"}:
+            body=binary(migration_ui(body.decode("utf8")))
         files["lit/"+n]=body
     code=between("var LitMTrans;","function shutdownAgentAcquisition")+between("var Cc =","function install()")
     code+=between("async function startup(", "  const scripts = [").replace("async function startup(","async function startCore(").replace('["content", "litmtrans", ""]','["content", "xiglasscore", ""]')
     code+="  const scripts="+json.dumps(scripts)+";\n"
     code+=between('  for (const script of scripts)', '  LitMTrans.Utils.migrateLegacyPreferences')
     # Keep upstream recovery and deferred migration before opening any cache writers.
-    code+=between("  let storage = new LitMTrans.Storage();", "  LitMTransController = LitMTrans.createController")
+    code+=migration_ui(between("  let storage = new LitMTrans.Storage();", "  LitMTransController = LitMTrans.createController"))
     code+='''  LitMTransController=LitMTrans.createController({id,version,rootURI});
   await LitMTransController.storage.init();
   return LitMTransController;
