@@ -19,11 +19,11 @@ function setup(){
   const media=new Map();
   const win=Object.assign(element(),{
     CSS:{supports:()=>true},
-    ResizeObserver:class{observe(){observers.add(this);}disconnect(){observers.delete(this);}},
+    ResizeObserver:class{constructor(callback){this.callback=callback;}observe(){observers.add(this);}disconnect(){observers.delete(this);}},
     matchMedia(q){if(!media.has(q))media.set(q,element());return media.get(q);}
   });
   const panel={win,main:element(),views:element(),bar:element(),bottom:element(),scroll:element(),
-    tools:{drawer:element()},add(){const node=element();lights.add(node);return node;},
+    tools:{toc:element(),drawer:element()},add(){const node=element();lights.add(node);return node;},
     doc:{mozSetImageElement(id,source){if(source)sources.set(id,source);else sources.delete(id);}}};
   const edges=env.XiUI.edges(panel);
   function check(live){
@@ -32,7 +32,7 @@ function setup(){
     assert.equal(observers.size,live?2:1);
     assert.equal(panel.main.events.get("pointermove")?.size||0,+live);
     assert.equal(win.events.get("blur")?.size||0,+live);
-    for(const el of [panel.bar,panel.bottom,panel.tools.drawer])assert.equal(el.style.has("--xi-source"),live);
+    for(const el of [panel.bar,panel.bottom,panel.tools.toc,panel.tools.drawer])assert.equal(el.style.has("--xi-source"),live);
   }
   return {prefs,panel,edges,media,check,observers,sources,lights};
 }
@@ -46,6 +46,40 @@ test("高级材质默认关闭，反复切换和关闭面板都释放玻璃资�
   prefs.set("yidu.testing.advancedMaterial",true);edges.update();edges.disconnect();
   assert.equal(observers.size+sources.size+lights.size,0);
 });
+
+test("快速跨控件只绘制最后的目标，高光不覆盖开关说明文字",()=>{
+  const {prefs,panel,edges,lights,observers}=setup();
+  let paint;
+  Object.assign(panel.win,{
+    requestAnimationFrame(fn){paint=fn;return 1;},
+    cancelAnimationFrame(){paint=null;}
+  });
+  Object.assign(panel.main,{
+    clientLeft:1,clientTop:0,getBoundingClientRect:()=>({left:6,top:4})
+  });
+  panel.scroll.contains=()=>false;
+  prefs.set("yidu.testing.advancedMaterial",true);edges.update();
+  const [glint]=lights,[move]=panel.main.events.get("pointermove");
+  function control(selector,top){
+    return {isConnected:true,clientWidth:29,ownerDocument:panel.doc,matches:()=>false,
+      contains(el){return el===this;},
+      closest(query){return query.split(",").includes(selector)?this:query.includes(".drawer")?panel.tools.drawer:null;},
+      getBoundingClientRect:()=>({left:23,top,width:29,height:17})};
+  }
+  const file=control("button",740),toggle=control("input[role=switch]",165),label=control("label.tick",165);
+  const hover=target=>move({target,pointerType:"mouse",clientX:33,clientY:170});
+  hover(file);hover(toggle);
+  panel.scroll.getBoundingClientRect=()=>({width:0,height:0});
+  [...observers].at(-1).callback();
+  assert.equal(typeof paint,"function","收起面板时保留下一帧的指针位置");
+  paint();
+  assert.equal(glint.style.transform,"translate3d(16px,161px,0)");
+  assert.equal(glint.style.height,"17px");assert.ok(glint.classList.has("lit"));
+  hover(file);hover(label);
+  assert.equal(paint,null);assert.ok(!glint.classList.has("lit"));
+  edges.disconnect();
+});
+
 test("沿用旧版选择，新开关优先，系统高对比度时停用背景采样",()=>{
   const {prefs,edges,panel,media,check}=setup();
   prefs.set("yidu.testing.powerSave",false);edges.update();check(true);

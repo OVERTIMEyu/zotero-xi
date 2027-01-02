@@ -15,7 +15,7 @@ var XiStudy=class {
    this.escape=e=>{
      if(e.defaultPrevented||this.closePreview||p.hidden||!p.host.getClientRects().length)return;
      if(this.focus){this.key(e);return;}
-     if(e.key==="Escape"&&p.tools.kind)p.tools.close();
+     if(e.key==="Escape"&&p.tools.kind&&!e.composedPath().includes(p.tools.drawer))p.tools.close();
    };
    p.win.addEventListener("keydown",this.escape,true);
    this.onResize=new p.win.ResizeObserver(()=>this.scale());
@@ -368,6 +368,68 @@ var XiStudy=class {
      draw();book.focus();if(!Zotero.Prefs.get("yidu.normal"))await open3D();
    }catch(e){book.remove();this.exit();p.sync.enabled=prior;if(p.original!==orig){p.original=orig;p.draw(saved);}throw e;}
  }
+ strategy(body,U){
+   const p=this.p,a=p.add;
+   const field=a(body,"div","field strategy"),title=a(field,"div","strategyTitle","翻译策略");
+   const info=this.btn(title,"","查看两种翻译策略的区别",()=>expand(help.hidden?help:null),"strategyInfo");
+   XiUI.icon(info,"info",17);
+   const opener=this.btn(field,"","",()=>expand(list.hidden?list:null),"strategyPicker");
+   const current=a(opener,"span");
+   XiUI.icon(opener,"down",15,"append");
+   const list=a(field,"div","strategyList"),help=a(field,"div","strategyHelp");
+   list.id="xiStrategyList";help.id="xiStrategyHelp";
+   list.setAttribute("role","group");list.setAttribute("aria-label","翻译策略");
+   opener.setAttribute("aria-controls",list.id);info.setAttribute("aria-controls",help.id);
+   for(const [name,detail] of [
+     ["全文连续翻译","通读全文，尽量统一术语。一般论文推荐。"],
+     ["分块翻译","把长文拆开翻译，适合全文超出模型输入限制时使用。跨块衔接可能稍弱。"]
+   ]){
+     const line=a(help,"div");a(line,"strong","",name);a(line,"span","",detail);
+   }
+   function expand(target){
+     list.hidden=target!==list;help.hidden=target!==help;
+     opener.setAttribute("aria-expanded",String(!list.hidden));
+     info.setAttribute("aria-expanded",String(!help.hidden));
+   }
+   const options=[["full_context","全文连续翻译"],["chunked","分块翻译"]];
+   const items=options.map(([value,name])=>{
+     const b=this.btn(list,name,name,()=>{
+       if(p.busy)return;
+       U.setPref("translationMode",value);
+       refresh();expand();opener.focus({preventScroll:true});
+       p.note("翻译策略已保存 · 下次翻译生效");
+     });
+     XiUI.icon(b,"tick",15,"append");
+     return b;
+   });
+   function refresh(){
+     const value=translationStrategy(p.win);
+     options.forEach(([key,name],i)=>{
+       items[i].setAttribute("aria-pressed",String(key===value));
+       if(key===value)current.textContent=name;
+     });
+     opener.setAttribute("aria-label","翻译策略，"+current.textContent);
+   }
+   opener.disabled=p.busy;
+   refresh();expand();
+   field.addEventListener("keydown",e=>{
+     if(e.key==="Escape"&&(!list.hidden||!help.hidden)){
+       e.stopPropagation();e.preventDefault();
+       const button=list.hidden?info:opener;
+       expand();button.focus();
+     }else if((e.key==="ArrowDown"||e.key==="ArrowUp")&&e.target!==info){
+       e.stopPropagation();e.preventDefault();
+       expand(list);
+       const i=items.indexOf(e.target);
+       (i<0?items.find(b=>b.getAttribute("aria-pressed")==="true"):items[(i+(e.key==="ArrowDown"?1:-1)+items.length)%items.length]).focus();
+     }
+   });
+   field.addEventListener("focusout",()=>{
+     // Gecko may omit relatedTarget while focus moves inside the shadow tree.
+     p.win.setTimeout(()=>{if(!field.contains(p.root.activeElement))expand();},0);
+   });
+   body.addEventListener("pointerdown",e=>{if(!field.contains(e.target))expand();});
+ }
  async open(tab){
    const p=this.p,t=p.tools,a=p.add,{c,U}=bridge(p.win);
    if(t.kind==="study"&&this.tab===tab){t.close();return;}
@@ -454,10 +516,7 @@ var XiStudy=class {
      const cfg=c.getSettings();
      body.classList.add("preferences");
      const lang=field("目标语言",cfg.targetLanguage);
-     const mode=a(a(body,"label","field","翻译策略"),"select");mode.parentNode.hidden=p.useCodex;
-     for(const [v,n] of [["full_context","全文连续翻译"],["chunked","分块翻译"]])a(mode,"option","",n).value=v;
-     mode.value=translationStrategy(p.win);mode.disabled=p.busy;
-     mode.onchange=()=>{U.setPref("translationMode",mode.value);p.note("翻译策略已保存");};
+     if(!p.useCodex)this.strategy(body,U);
      const inst=field("术语与文风",cfg.customTranslationInstruction,true);inst.placeholder="例如将 grouser 统一译为履齿";
      XiUI.separator(p,body);
      const token=field("MinerU 令牌");token.type="password";token.autocomplete="off";token.placeholder=c.secrets.has("mineru")?"已设置，留空保留":"首次解析时需要";
@@ -490,7 +549,7 @@ var XiStudy=class {
            c.secrets._cache.set("mineru",value);
          }else if(!await c.secrets.setMinerUToken(value))throw Error("令牌保存失败");
        }
-       for(const [k,v] of Object.entries({targetLanguage:lang.value.trim(),translationMode:mode.value,translationReferencePaths:JSON.stringify(paths),customTranslationInstruction:inst.value.trim()}))U.setPref(k,v);
+       for(const [k,v] of Object.entries({targetLanguage:lang.value.trim(),translationReferencePaths:JSON.stringify(paths),customTranslationInstruction:inst.value.trim()}))U.setPref(k,v);
        t.close();await p.refresh();p.note("已保存设置");
      },"primary").disabled=p.busy;
    }

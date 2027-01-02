@@ -1,8 +1,7 @@
 var ReaderTools=class {
   constructor(p,main,btn){
     this.p=p;this.btn=btn;this.help=p.help;
-    this.toc=btn(p.bottom,"目录","查看章节并跳转",()=>this.toggle("toc"),"toolsBtn");
-    p.bottom.prepend(this.toc);
+    this.toc=btn(main,"目录","查看章节并跳转",()=>this.toggle("toc"),"toolsBtn tocDock");
     this.files=btn(p.bottom,"文件","当前文献的缓存和附件",()=>this.toggle("files"),"toolsBtn");
     this.drawer=p.add(main,"aside","drawer");this.drawer.hidden=true;
     this.drawer.setAttribute("role","dialog");

@@ -326,7 +326,7 @@ section:not(.empty) {
   background:linear-gradient(var(--wash),transparent calc(var(--stack) + 26px),transparent calc(100% - var(--dock) - 22px),var(--wash)),var(--paper);
 }
 section:not(.empty) .scroll {background:var(--paper)}
-header,footer,.startActions,.drawer,.context {
+header,footer,.tocDock,.startActions,.drawer,.context {
   color:var(--label);
   background:var(--chrome-fill);
   border:1px solid var(--line);
@@ -336,7 +336,7 @@ header,footer,.startActions,.drawer,.context {
   header,footer,.startActions {--density:62%}
   /* Gecko may skip the blur when compositing a PDF. Keep glyphs out of the menu. */
   section:not(.empty) :is(.drawer,.context) {background:var(--chrome-fill);backdrop-filter:none}
-  header,footer,.startActions,.drawer,.context {
+  header,footer,.tocDock,.startActions,.drawer,.context {
     background:linear-gradient(165deg,light-dark(#ffffffaf,#e3e3e321),transparent 46%,light-dark(#e6e6e642,#e7e7e70e)),color-mix(in srgb,var(--chrome) var(--density,90%),transparent);
     backdrop-filter:blur(20px);
   }
@@ -419,12 +419,7 @@ article>h1:first-child+p:has(sup) {text-align:start}
 @container (max-width:525px){
   header {padding-inline:5px}
   header .webBtn,header .reload {display:none!important}
-  section:not(.empty) footer {
-    width:calc(100% - 10px);padding:4px 6px;height:auto;
-    flex-wrap:wrap;gap:0;border-radius:19px;
-  }
-  section:not(.empty) footer .status {display:block;flex:1 0 100%;order:5;line-height:18px}
-  section:not(.empty) .drawer {--dock:64px}
+  section:not(.empty) footer {padding-inline:6px;gap:3px}
 }
 @container (max-width:414px){
   header .menuLabel {display:none}
@@ -514,7 +509,7 @@ section.empty {
   .english {font-size:11px}
 }
 @media (prefers-contrast:more),(forced-colors:active){
-  section.empty,section:not(.empty),section:is(.empty,:not(.empty)) :is(header,footer,.startActions,.drawer,.context,.turnbar){
+  section.empty,section:not(.empty),section:is(.empty,:not(.empty)) :is(header,footer,.tocDock,.startActions,.drawer,.context,.turnbar){
     background:var(--paper);backdrop-filter:none;box-shadow:none;color:var(--ink);border-color:var(--ink)
   }
 
@@ -527,14 +522,17 @@ section.empty {
   section .sync:after,section .tick input:before {background:ButtonText}
 }
 /* Reading chrome floats above one scrollport. Web login stays in normal flow. */
-section:not(.empty):has(>.web[hidden]) :is(header,footer) {
+section:not(.empty):has(>.web[hidden]) :where(header,footer,.tocDock) {
   position:absolute;margin:0;left:50%;transform:translateX(-50%);z-index:5;
   border-color:light-dark(#ffffffdf,#ffffff40);
   box-shadow:0 0 0 1px light-dark(#15151516,#0003),0 2px 4px #1717170c,0 8px 22px -5px #17171729,inset 0 1px 2px var(--shine),inset 0 -1px 1px #46464614;
   backdrop-filter:none;background:var(--chrome-fill);
 }
 section:not(.empty):has(>.web[hidden]) header {top:8px;width:min(940px,calc(100% - 28px));height:45px}
-section:not(.empty):has(>.web[hidden]) footer {bottom:9px;width:min(524px,calc(100% - 28px));height:41px}
+section:not(.empty):has(>.web[hidden]) footer {
+  bottom:9px;height:41px;width:auto;max-width:456px;transform:none;right:var(--dock-inset);
+  left:max(calc(50% - 228px),calc(var(--dock-inset) + var(--dock-width) + 8px));
+}
 section:not(.empty) .web[hidden]+.scroll {
   padding-block:var(--safe-top,55px) var(--safe-bottom,53px);
   scroll-padding-block:calc(var(--safe-top,55px) + 9px) calc(var(--safe-bottom,53px) + 9px);
@@ -542,18 +540,18 @@ section:not(.empty) .web[hidden]+.scroll {
 section:not(.empty):has(>.web[hidden]) .drawer:is(.study,.help) {top:calc(var(--safe-top,55px) + 6px);max-height:calc(100% - var(--safe-top,55px) - 15px)}
 section:not(.empty):has(>.web[hidden]) .drawer:is(.files,.toc) {bottom:calc(var(--safe-bottom,53px) + 6px);max-height:calc(100% - var(--safe-bottom,53px) - 16px)}
 section[data-material=glass] {--xi-show:block}
-section.liveGlass:not(.empty):has(>.web[hidden]) :is(header,footer,.drawer) {
+section.liveGlass:not(.empty):has(>.web[hidden]) :is(header,footer,.tocDock,.drawer) {
   isolation:isolate;overflow:hidden;
 }
-section.liveGlass:not(.empty):has(>.web[hidden]) :is(header,footer,.drawer)::before,
-section.liveGlass:not(.empty):has(>.web[hidden]) :is(header,footer,.drawer)::after {
+section.liveGlass:not(.empty):has(>.web[hidden]) :is(header,footer,.tocDock,.drawer)::before,
+section.liveGlass:not(.empty):has(>.web[hidden]) :is(header,footer,.tocDock,.drawer)::after {
   display:var(--xi-show,none);position:absolute;content:"";pointer-events:none;
 }
-section.liveGlass:not(.empty):has(>.web[hidden]) :is(header,footer,.drawer)::before {
+section.liveGlass:not(.empty):has(>.web[hidden]) :is(header,footer,.tocDock,.drawer)::before {
   inset:0;z-index:-2;background:var(--xi-source) var(--xi-origin) no-repeat;
   filter:blur(4.2px)
 }
-section.liveGlass:not(.empty):has(>.web[hidden]) :is(header,footer,.drawer)::after {
+section.liveGlass:not(.empty):has(>.web[hidden]) :is(header,footer,.tocDock,.drawer)::after {
   z-index:-1;inset:0;border-radius:inherit;
   background:linear-gradient(165deg,#ffffff24,transparent 45%,#ffffff0e),light-dark(#ffffff8a,#191919ad);
   box-shadow:inset 0 1px 1px var(--shine),inset 0 -1px 2px #1f1f1f19;
@@ -568,11 +566,11 @@ section:not(.empty) header .segments button {color:var(--label)}
 section:not(.empty) header .segments button[aria-pressed=true] {color:var(--action);background:light-dark(#fff,#3d3d3d)}
 section:not(.empty) :is(header,footer) .iconBtn,section:not(.empty) footer .status {color:var(--label)}
 section:not(.empty) header .iconBtn.attention,section:not(.empty) footer .status.error{color:var(--warning)}
-section:not(.empty) .drawer:is(.toc,.files) {left:max(10px,calc(50% - 262px));right:auto}
-section:not(.empty) .drawer.files {left:auto;right:max(10px,calc(50% - 262px));width:min(564px,calc(100% - 20px))}
+section:not(.empty) .drawer.toc {left:var(--dock-inset);right:auto}
+section:not(.empty) .drawer.files {left:auto;right:max(10px,calc(50% - 228px));width:min(564px,calc(100% - 20px))}
 section:not(.empty) .drawer:is(.study,.help) {right:max(9px,calc(50% - 470px))}
 section:not(.empty) .progress {position:absolute;bottom:0;left:0}
-section:not(.empty):has(>.lightbox)>:is(header,footer){visibility:hidden}
+section:not(.empty):has(>.lightbox)>:is(header,footer,.tocDock){visibility:hidden}
 .turnbar {flex-wrap:wrap;justify-content:center;max-width:97%;color-scheme:light;color:#252525}
 .turnbar button {border-radius:16px}
 .turnbar [aria-pressed=true] {background:#2a2a2a;color:#fff}
@@ -588,17 +586,13 @@ section .drawer .choices .tick .segments {max-width:175px}
 .drawer .notice {color:var(--label);background:var(--wash)}
 .imageTools {border-radius:20px;color:var(--label);background:var(--chrome-fill)}
 @container(max-width:810px) {
-  section:not(.empty):has(>.web[hidden]) :is(header,footer) {width:min(100% - 16px,940px)}
-  section:not(.empty):has(>.web[hidden]) footer {width:min(100% - 16px,524px)}
+  section:not(.empty):has(>.web[hidden]) header {width:min(100% - 16px,940px)}
 }
 @container(max-width:655px){
   section:not(.empty):has(>.web[hidden]) header {height:80px;padding-bottom:41px}
 }
-@container(max-width:525px){
-  section:not(.empty):has(>.web[hidden]) footer {height:auto;padding-block:4px}
-}
 @container(max-width:375px){
-  section:not(.empty):has(>.web[hidden]) :is(header,footer) {width:calc(100% - 10px)}
+  section:not(.empty):has(>.web[hidden]) header {width:calc(100% - 10px)}
   .drawer .choices .tick .segments {min-width:130px}
 }
 @media(prefers-contrast:more),(forced-colors:active) {
@@ -613,7 +607,43 @@ section .scroll:focus-visible {box-shadow:inset 3px 0 var(--action)}
 section .drawer .fileLine button.danger {color:var(--warning)}
 section .drawer .fileLine button.danger:hover {background:color-mix(in srgb,var(--warning) 10%,var(--paper))}
 section .drawer.files .fileFooter {border-color:var(--line)}
-section .drawer .field select {appearance:auto}
+/* Reserve the lower left corner for the outline, even when the status wraps. */
+section>:is(footer,.tocDock,.drawer) {--dock-inset:12px;--dock-width:78px}
+section.empty .tocDock,section:has(>.web:not([hidden])) .tocDock {display:none}
+section:not(.empty):has(>.web[hidden]) .tocDock {
+  left:var(--dock-inset);bottom:9px;transform:none;width:var(--dock-width);height:41px;
+  justify-content:center;padding:0;border-radius:22px;font-size:13px;
+}
+@container(max-width:660px){
+  section>:is(footer,.tocDock,.drawer) {--dock-inset:8px}
+}
+@container(max-width:440px){
+  section>:is(footer,.tocDock,.drawer) {--dock-width:41px;--dock-inset:6px}
+  section:not(.empty):has(>.web[hidden]) .tocDock {font-size:0;gap:0}
+}
+@container(max-width:380px){
+  /* Full messages are also available in Reminders. Keep the live region accessible. */
+  section:not(.empty) footer .status {display:block;position:absolute;clip-path:inset(50%);width:1px;height:1px}
+  section:not(.empty) footer .sizes {margin-inline:auto}
+}
+@container(max-width:330px){
+  section:not(.empty) footer .sync {font-size:0;gap:0}
+}
+.strategyTitle {display:flex;align-items:center;gap:4px}
+.drawer button.strategyInfo {width:24px;height:24px;padding:0;justify-content:center;color:var(--secondary)}
+.drawer .strategyInfo[aria-expanded=true] {color:var(--action);background:var(--wash)}
+.drawer :is(button.strategyPicker,.strategyList button) {
+  width:100%;height:36px;justify-content:space-between;padding:0 10px;border-radius:10px;font-weight:400;
+}
+.drawer button.strategyPicker {border:1px solid var(--edge);background:var(--paper)}
+.drawer .strategyPicker[aria-expanded=true] {border-color:var(--action)}
+.strategyPicker[aria-expanded=true] .downGlyph {transform:rotate(180deg)}
+.strategyList,.strategyHelp {background:var(--paper);border:1px solid var(--edge);padding:3px;border-radius:13px}
+.strategyList button[aria-pressed=false] .tickGlyph {visibility:hidden}
+.strategyList button[aria-pressed=true] {color:var(--action);background:var(--wash)}
+.strategyHelp {padding:10px 12px;font-size:12px;line-height:1.55;font-weight:400;color:var(--secondary)}
+.strategyHelp strong {display:block;font-weight:600;color:var(--label)}
+.strategyHelp div+div {margin-top:8px}
 section .drawer .field textarea {line-height:1.55}
 section .drawer .controls input:focus-visible{outline:none}
 section .drawer .controls:focus-within {outline:2px solid color-mix(in srgb,var(--action) 27%,transparent);outline-offset:0}
@@ -673,7 +703,7 @@ header>button,header>.segments{z-index:1}
   transition:opacity .12s ease-out;
 }
 .xiGlint.lit {
-  opacity:1;transition:opacity .1s ease-out,transform .18s cubic-bezier(.2,.82,.23,1.06),width .16s ease-out,height .16s ease-out;
+  opacity:1; /* Position and size must match the current target in the same frame. */
 }
 @media(prefers-reduced-motion:reduce){
  .xiGlint,.xiGlint.lit{display:none}
@@ -770,12 +800,12 @@ section[data-material=card] {
 section.empty[data-material=card] {background:light-dark(#f6f6f7,#191919)}
 section[data-material=card]::before,section[data-material=card]::after,
 section[data-material=card] .flipTop,section[data-material=card] .english::after {display:none}
-section[data-material=card] :is(header,footer,.drawer,.context,.startActions,.turnbar) {
+section[data-material=card] :is(header,footer,.tocDock,.drawer,.context,.startActions,.turnbar) {
   background:var(--card)!important;border:1px solid var(--card-line)!important;
   border-radius:14px;backdrop-filter:none!important;box-shadow:0 2px 0 light-dark(#00000008,#0003)!important
 }
 section[data-material=card] :is(.drawer,.context) {border-radius:16px}
-section[data-material=card] :is(header,footer,.drawer,.context,.startActions,.turnbar,.greeting) * {
+section[data-material=card] :is(header,footer,.tocDock,.drawer,.context,.startActions,.turnbar,.greeting) * {
   box-shadow:none!important;text-shadow:none!important;background-image:none!important
 }
 section[data-material=card] :is(.segments,.sizes) {background:var(--tray)!important}

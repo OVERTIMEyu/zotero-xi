@@ -13,6 +13,7 @@ var XiUI=(()=>{
    engine:"M4 5h16v14H4z M7 9l3 3-3 3 M13 15h4",
    close:"M6 6l12 12M18 6 6 18", next:"M9 6l6 6-6 6",prev:"M15 6l-6 6 6 6",down:"M6 9l6 6 6-6",
    tick:"M5 12l5 5 9-10",reload:"M20 11a8 8 0 1 0-2 6 M20 4v7h-7",
+   info:"M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 11v5 M12 7.6v.2",
    help:"M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 7.5v5.5 M12 16.3v.2",
    outline:"M4 6h.2M4 12h.2M4 18h.2M9 6h11M9 12h11M9 18h11",
    files:"M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z M3 10h18",
@@ -99,7 +100,7 @@ var XiUI=(()=>{
  // Only live glass registers the scrollport as a Gecko image source.
  function glass(p){
    const id="xiScroll"+Zotero.Utilities.generateObjectKey();
-   const bars=[p.bar,p.bottom,p.tools.drawer];
+   const bars=[p.bar,p.bottom,p.tools.toc,p.tools.drawer];
 
    const less=p.win.matchMedia("(prefers-reduced-motion:reduce)");
    try{
@@ -113,12 +114,10 @@ var XiUI=(()=>{
    // A single pointer-transparent lens covers all controls, including rebuilt menus.
    const glint=p.add(p.main,"span","xiGlint");
    glint.setAttribute("aria-hidden","true");
-   let ticket=0,gap=0,over,last,surface,frame,cx,cy;
+   let ticket=0,over,frame,cx,cy;
    const hide=()=>{
-     if(gap)p.win.clearTimeout(gap);
-     gap=0;
      if(ticket)p.win.cancelAnimationFrame(ticket);
-     ticket=0;last=surface=null;
+     ticket=0;
      over=null;glint.classList.remove("lit");
    };
    const paint=()=>{
@@ -130,14 +129,10 @@ var XiUI=(()=>{
      const style=glint.style;
      style.width=b.width+"px";style.height=b.height+"px";
      style.borderRadius=Math.min(22,b.height/2)+"px";
-     style.transform="translate3d("+(b.left+(offset?.left||0)-a.left-p.main.clientLeft+(x-.5)*4)+"px,"+(b.top+(offset?.top||0)-a.top-p.main.clientTop+(y-.5)*2)+"px,0)";
+     style.transform="translate3d("+(b.left+(offset?.left||0)-a.left-p.main.clientLeft)+"px,"+(b.top+(offset?.top||0)-a.top-p.main.clientTop)+"px,0)";
      style.setProperty("--glow-x",(x*100).toFixed(1)+"%");
      style.setProperty("--glow-y",(y*55).toFixed(1)+"%");
-     if(last&&last!==over){
-       glint.getAnimations().filter(a=>a.id==="xiRipple").forEach(a=>a.cancel());
-       glint.animate([{scale:"1"},{scale:"1.03 .96",offset:.45},{scale:"1"}],{id:"xiRipple",duration:180,easing:"ease-out"});
-     }
-     last=over;glint.classList.add("lit");
+     glint.classList.add("lit");
    };
    function move(e){
      cx=e.clientX;cy=e.clientY;
@@ -145,24 +140,16 @@ var XiUI=(()=>{
    }
    function enter(e){
      if(less.matches||e.pointerType==="touch")return hide();
-     if(over&&!gap&&over.contains(e.target))return move(e);
+     if(over&&over.contains(e.target))return move(e);
      if(!p.main.classList.contains("empty")&&p.scroll.contains(e.target)){
        if(over)hide();
        return;
      }
-     const b=e.target.closest?.("button,summary,label.tick,select");
-     if(!b&&surface?.contains(e.target)){
-       if(!gap)gap=p.win.setTimeout(hide,65);
-       return;
-     }
-     if(!b||b.disabled||b.matches(":disabled,[aria-disabled=true]")||b.control?.disabled)return hide();
-     const group=b.closest("header,footer,.drawer,.context,.startActions,.turnbar,.imageTools")||
-       (frame&&b.ownerDocument===frame.contentDocument?frame:null);
-     if(!group)return hide();
-     if(gap)p.win.clearTimeout(gap);
-     gap=0;
-     if(surface!==group)hide();
-     surface=group;
+     // Keep the lens on the control itself, never the surrounding settings row.
+     const b=e.target.closest?.("button,input[role=switch],input[type=checkbox]");
+     if(!b||b.disabled||b.matches(":disabled,[aria-disabled=true]"))return hide();
+     if(!b.closest("header,footer,.tocDock,.drawer,.context,.startActions,.turnbar,.imageTools")&&
+        !(frame&&b.ownerDocument===frame.contentDocument))return hide();
      over=b;move(e);
    }
    function listen(root,add){
@@ -181,8 +168,9 @@ var XiUI=(()=>{
    less.addEventListener("change",hide);
    p.win.addEventListener("blur",hide);
    const size=()=>{
-     hide();
-     glint.removeAttribute("style");
+     // A closing drawer can resize between pointermove and the next frame.
+     // Keep pending work: paint() measures the new target after layout.
+     if(!ticket)hide();
      const viewport=p.scroll.getBoundingClientRect();
      if(!viewport.width||!viewport.height)return;
      for(const bar of bars){
