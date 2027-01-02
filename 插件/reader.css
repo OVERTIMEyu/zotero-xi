@@ -319,6 +319,8 @@ section {
   --wash: color-mix(in srgb,var(--action) 11%,transparent);
   --elevation: inset 0 1px 1px var(--shine),inset 0 -1px 1px #4949490b,0 2px 4px #36363608,0 7px 18px -6px #28282833;
   --panel-radius:20px;
+  --chapter-radius:19px;
+  --bar-button:28px;
   --row-radius:10px;
   --control-radius:999px;
   --panel-shadow:0 2px 5px #13151a0a,0 10px 28px -8px #13151a2e;
@@ -675,19 +677,20 @@ section.liveGlass:not(.empty):has(>.web[hidden]) .drawer.toc::after {
 section:not(.empty) header {--view-width:48px}
 @container(max-width:480px){section:not(.empty) header{--view-width:42px}}
 @container(max-width:300px){section:not(.empty) header{--view-width:38px}}
+section:not(.empty) header :is(.viewSwitch,.quickModes) {
+  border-radius:var(--control-radius);padding:0;border:0;height:var(--bar-button);
+  background:light-dark(#0000000e,#0003);box-shadow:none
+}
+section:not(.empty) header :is(.viewSwitch button,.quickModes button,button.primary,.studyBtn){
+  box-sizing:border-box;height:var(--bar-button);min-height:var(--bar-button);
+  line-height:1;font-size:12px;border-radius:var(--control-radius);font-weight:600
+}
 section:not(.empty) header :is(.viewSwitch button,button.primary){
-  box-sizing:border-box;height:28px;min-height:28px;
   min-width:var(--view-width);width:var(--view-width);padding:0;margin:0;
   display:inline-flex;align-items:center;justify-content:center;
-  line-height:1;font-size:12px;border-radius:15px;font-weight:600;
 }
-section:not(.empty) header .viewSwitch{border-radius:var(--control-radius);padding:0;border:0;height:28px}
 section:not(.empty):not(.working) header button.primary:enabled {
   background:light-dark(#0000000c,#ffffff10);color:var(--label);box-shadow:none
-}
-section:not(.empty) header .viewSwitch,
-section:not(.empty) header .quickModes {
-  background:light-dark(#0000000e,#0003);box-shadow:none;border-color:transparent
 }
 section:not(.empty) header .segments button[aria-pressed=true]{
   background:light-dark(#ffffffb8,#ffffff28);color:var(--action);
@@ -695,6 +698,9 @@ section:not(.empty) header .segments button[aria-pressed=true]{
   font-weight:700
 }
 section:not(.empty) header .segments button:not([aria-pressed=true]):hover {background:var(--wash)}
+section.liveGlass[data-material=glass]:not(.empty) header :is(.segments button,.studyBtn):enabled:hover {
+  background:light-dark(#ffffffb8,#ffffff28);color:var(--action)
+}
 section[data-material=glass]:not(.empty) header button:enabled:active {transform:scale(.96)}
 header>button,header>.segments{z-index:1}
 .xiGlint {
@@ -738,6 +744,7 @@ section .drawer.toc {
 .toc .controls .iconBtn {width:23px;height:23px;background:transparent}
 .tocMeta {display:flex;justify-content:space-between;padding:0 12px;color:var(--secondary);font-size:12px}
 .toc .chapters {scrollbar-color:light-dark(#4b4b4b4d,#fff5) transparent;overscroll-behavior:contain;padding:3px;border-top:1px solid var(--line);scroll-padding-block:6px}
+.drawer.toc .chapter {border-radius:var(--chapter-radius)}
 .toc .chapter {display:flex;gap:6px;align-items:baseline;min-height:36px;
   padding:8px 10px 8px calc(9px + var(--level)*15px);font-size:13px;line-height:1.55}
 .toc .chapter.major {font-size:14px;margin-top:3px}
@@ -747,7 +754,7 @@ section .drawer.toc {
 .tocPage {font-size:12px;margin-left:auto;min-width:22px;text-align:right;font-weight:400}
 /* The lens magnifies only the paper, never the chapter title. */
 .drawer.toc .chapter[aria-current] {
-  position:relative;isolation:isolate;overflow:hidden;border-radius:19px;
+  position:relative;isolation:isolate;overflow:hidden;
   background:light-dark(#e7e7e7,#454545);font-weight:700;color:light-dark(#111,#fff);
   border-color:light-dark(#0002,#fff4);box-shadow:0 2px 6px #0002;
   text-shadow:0 1px 2px light-dark(#fff,#000)
@@ -785,7 +792,11 @@ section[data-material=glass] .drawer.toc .segments button[aria-pressed=true]{
  section[data-material=glass] .drawer.toc .segments button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
 }
 .toc .chapter[aria-current] :is(.tocIndex,.tocPage){color:inherit;font-weight:600}
-.toc .chapter:hover {background:var(--tint)}
+.drawer.toc .chapter:not([aria-current]):enabled:hover {background:var(--tint)}
+@media (prefers-reduced-motion:no-preference) {
+  /* The moving lens supplies its own shadow. Do not stack another hover plate under it. */
+  section.liveGlass[data-material=glass] .drawer.toc .chapter:not([aria-current]):enabled:hover {background:transparent}
+}
 .tocNone {margin:22px auto 8px;text-align:center;color:var(--secondary)}
 .tocReset {display:block;margin:auto;color:var(--action);background:var(--wash)}
 @container(max-width:320px){
@@ -815,14 +826,32 @@ section .drawer :is(.segments,.sizes) {border-color:transparent}
 section .drawer .strategyPicker {border-color:transparent;box-shadow:0 1px 4px #0001}
 section .drawer :is(.strategyList,.strategyHelp) {border-radius:var(--row-radius)}
 section .drawer .choices .tick input,section .sync::before {box-shadow:none}
+/* Keep the reflection attached to the native thumb, even as it slides. */
+section footer button.sync:enabled:hover {background:transparent;color:inherit}
+section.liveGlass[data-material=glass] .tick input:enabled:hover::before,
+section.liveGlass[data-material=glass] footer .sync:enabled:hover::after {
+  background:radial-gradient(circle at 32% 20%,#ffffffab,transparent 52%),var(--on-action);
+  box-shadow:inset 0 1px 1px #fffe,inset 0 -1px 2px #0002,0 1px 3px #0003;
+}
+@media (prefers-reduced-motion:no-preference) {
+  section.liveGlass[data-material=glass] .tick input:enabled:hover::before,
+  section.liveGlass[data-material=glass] footer .sync:enabled:hover::after {animation:xiThumb 290ms ease-out}
+}
+@keyframes xiThumb {
+  0% {scale:.92 1.04}
+  33% {scale:1.075 .94}
+  65% {scale:.982 1.022}
+  100% {scale:1}
+}
 section .drawer .sizeControl input::-moz-range-thumb {border:none;background:#fff;box-shadow:0 1px 4px #0004}
 section:not(.empty):has(>.web[hidden]) :is(header,footer,.tocDock) {box-shadow:var(--panel-shadow)}
 section:not(.empty):has(>.web[hidden]) :is(footer,.tocDock) {border-radius:var(--control-radius)}
 section[data-material=blur] :is(header,footer,.drawer,.tocDock,.context,.startActions,.turnbar) {
-  border-color:transparent;box-shadow:var(--panel-shadow);
+  border-color:light-dark(#ffffffce,#ffffff30);
+  box-shadow:0 0 0 1px light-dark(#16192616,#0004),0 3px 8px #10132012,0 12px 28px -9px #10132040;
 }
 section.liveGlass[data-material=blur]:not(.empty):has(>.web[hidden]) :is(header,footer,.drawer,.tocDock)::after {
-  background:light-dark(#f4f4f7c4,#26262bd6);box-shadow:none
+  background:light-dark(#e8e9efe0,#292a30e6);box-shadow:inset 0 1px var(--shine)
 }
 section.liveGlass[data-material=blur]:not(.empty):has(>.web[hidden]) :is(header,footer,.drawer,.tocDock)::before {
   filter:blur(8px)
@@ -855,7 +884,7 @@ section[data-material=card] .segments button[aria-pressed=true] {
   background:light-dark(#fff,#47474c)!important;color:var(--label)!important;box-shadow:0 1px 3px #0001!important
 }
 section[data-material=card] .drawer.toc .chapter[aria-current] {
-  background:var(--tray);border-radius:10px;border-color:transparent;color:var(--label)
+  background:var(--tray);border-color:transparent;color:var(--label)
 }
 section[data-material=card] :is(.emblem,.imageStage img,.startActions button),
 section[data-material=card]:has(>.lightbox)>:is(.scroll,.book,.web) {filter:none!important}

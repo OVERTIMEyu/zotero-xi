@@ -167,7 +167,7 @@ var XiUI=(()=>{
      const x=Math.min(1,Math.max(0,(cx-b.left)/b.width)),y=Math.min(1,Math.max(0,(cy-b.top)/b.height));
      const style=glint.style;
      style.width=b.width+"px";style.height=b.height+"px";
-     style.borderRadius=Math.min(22,b.height/2)+"px";
+     style.borderRadius=over.matches(".chapter")?"var(--chapter-radius)":"var(--control-radius)";
      style.transform="translate3d("+(b.left+(offset?.left||0)-a.left-p.main.clientLeft)+"px,"+(b.top+(offset?.top||0)-a.top-p.main.clientTop)+"px,0)";
      style.setProperty("--glow-x",(x*100).toFixed(1)+"%");
      style.setProperty("--glow-y",(y*55).toFixed(1)+"%");
@@ -194,8 +194,8 @@ var XiUI=(()=>{
        return;
      }
      // Keep the lens on the control itself, never the surrounding settings row.
-     const b=e.target.closest?.("button,input[role=switch],input[type=checkbox]");
-     if(!b||b.disabled||b.matches(":disabled,[aria-disabled=true],.navRow,.engine,.strategyList button,.context button"))return hide();
+     const b=e.target.closest?.("button");
+     if(!b||b.disabled||b.matches(":disabled,[aria-disabled=true],[role=switch],.navRow,.engine,.strategyList button,.context button"))return hide();
      if(!b.closest("header,footer,.tocDock,.drawer,.context,.startActions,.turnbar,.imageTools")&&
         !(frame&&b.ownerDocument===frame.contentDocument))return hide();
      over=b;move(e);

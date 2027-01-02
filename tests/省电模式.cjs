@@ -86,17 +86,21 @@ test("快速跨控件只绘制最后的目标，高光不覆盖开关说明文�
       closest(query){return query.split(",").includes(selector)?this:query.includes(".drawer")?panel.tools.drawer:null;},
       getBoundingClientRect:()=>({left:23,top,width:29,height:17})};
   }
-  const file=control("button",740),toggle=control("input[role=switch]",165),label=control("label.tick",165);
+  const file=control("button",740),button=control("button",165),label=control("label.tick",165);
+  const toggle=control("input[role=switch]",165),sync=control("button",740);
+  sync.matches=query=>query.includes("[role=switch]");
   const hover=target=>move({target,pointerType:"mouse",clientX:33,clientY:170});
-  hover(file);hover(toggle);
+  hover(file);hover(button);
   panel.scroll.getBoundingClientRect=()=>({width:0,height:0});
   [...observers].at(-1).callback();
   assert.equal(typeof paint,"function","收起面板时保留下一帧的指针位置");
   paint();
   assert.equal(glint.style.transform,"translate3d(16px,161px,0)");
   assert.equal(glint.style.height,"17px");assert.ok(glint.classList.has("lit"));
-  hover(file);hover(label);
-  assert.equal(paint,null);assert.ok(!glint.classList.has("lit"));
+  for(const target of [label,toggle,sync]){
+    hover(file);hover(target);
+    assert.equal(paint,null);assert.ok(!glint.classList.has("lit"));
+  }
   edges.disconnect();
 });
 
