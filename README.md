@@ -44,12 +44,14 @@
 
 | 选一个版本 | 下载 XPI |
 | --- | --- |
-| 首次使用，内置翻译核心 | [**独立版 ↓**](https://github.com/OVERTIMEyu/zotero-xi/releases/download/v0.12.10/xi-standalone-0.12.10.xpi) |
-| 已启用 [LitMTrans 2.1.11](https://github.com/SRT117/LitMTrans-Zotero/releases/tag/v2.1.11)，共用解析和译文 | [**依赖版 ↓**](https://github.com/OVERTIMEyu/zotero-xi/releases/download/v0.12.10/xi-companion-0.12.10.xpi) |
+| 首次使用，内置翻译核心 | [**独立版 ↓**](https://github.com/OVERTIMEyu/zotero-xi/releases/download/v0.13.0/xi-standalone-0.13.0.xpi) |
+| 已启用 [LitMTrans 2.2.0](https://github.com/SRT117/LitMTrans-Zotero/releases/tag/v2.2.0)，共用解析和译文 | [**依赖版 ↓**](https://github.com/OVERTIMEyu/zotero-xi/releases/download/v0.13.0/xi-companion-0.13.0.xpi) |
 
 在 Zotero 选择 **工具 → 插件 → ⚙ → 从文件安装插件**，选中下载的 XPI。打开 PDF，点击工具栏上的蓝色书页。
 
 新解析会上传 PDF 到 MinerU，翻译会将待译内容发送给所选服务。Codex 入口适用于 Windows。[配置与数据说明 →](使用指南.md#数据与隐私)
+
+在「研读 → 数据管理」可迁移全部共享缓存和本地模型。确认后重启 Zotero 生效，重启前可取消。[查看迁移说明](使用指南.md#数据与隐私)
 
 ### 特别感谢
 

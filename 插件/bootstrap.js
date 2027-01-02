@@ -42,9 +42,12 @@ async function startup({id, rootURI}) {
   await Zotero.initializationPromise;
   xiChrome=Components.classes["@mozilla.org/addons/addon-manager-startup;1"].getService(Components.interfaces.amIAddonManagerStartup).registerChrome(Services.io.newURI(rootURI+"manifest.json"),[["content","xireader",""]]);
   pluginID=id; baseURI=rootURI;
-  if(standalone){
+  // Lit owns the shared store even while its controller is still starting.
+  const {AddonManager}=ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
+  const litActive=standalone&&(await AddonManager.getAddonByID("litmtrans@srt117.github.io"))?.isActive;
+  if(standalone&&!litActive){
     Services.scriptloader.loadSubScript(rootURI+"core.js");
-    bundledCore=await startCore({id,version:"2.1.11",rootURI:rootURI+"lit/"});
+    bundledCore=await startCore({id,version:"2.2.0",rootURI:rootURI+"lit/"});
   }
   Services.scriptloader.loadSubScript(rootURI+encodeURIComponent("联动.js"));
   Services.scriptloader.loadSubScript(rootURI+encodeURIComponent("阅读工具.js"));
@@ -72,7 +75,7 @@ async function shutdown() {
     try { r._iframeWindow?.document?.querySelectorAll(".yd-toggle,.yd-toolbar-style").forEach(b=>b.remove()); } catch {}
   }
   xiChrome?.destruct();kit=null;
-  if(standalone){await stopCore();bundledCore=null;}
+  if(typeof stopCore==="function"){await stopCore();bundledCore=null;}
 }
 function toolbar({reader,doc,append}) {
   if (reader._type!=="pdf" || !reader._iframe || doc.querySelector(".yd-toggle")) return;
@@ -100,7 +103,7 @@ function toolbar({reader,doc,append}) {
 function bridge(win) {
   const c=currentCore();
   if (!c?.pipeline?.translateStream || !c?.parser?.loadParsed || !c?.rootURI)
-    throw Error(standalone?"翻译模块未就绪，请重新启用「息」。":"请先安装并启用 LitMTrans 2.1.11，再点刷新。");
+    throw Error(standalone?"翻译模块未就绪，请检查数据目录和 LitMTrans 启用状态后重启 Zotero。":"请先安装并启用 LitMTrans 2.2.0，再点刷新。");
   if (!kit || kit.c!==c) {
     const env={Zotero,DOMParser:win.DOMParser,TextEncoder:win.TextEncoder,TextDecoder:win.TextDecoder};
     for (const f of ["src/utils.js","assets/vendor/katex/katex.min.js","src/markdown.js"])
