@@ -20,6 +20,7 @@ var ReaderTools=class {
     p.root.addEventListener("pointerdown",this.dismiss);
   }
   close(){
+    this.p.edges?.hide();
     this.popup?.remove();
     this.p.study?.hide();this.kind=null;this.rev=(this.rev||0)+1;
     this.tocCleanup?.();this.tocCleanup=null;

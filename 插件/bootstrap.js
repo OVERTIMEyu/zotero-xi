@@ -147,7 +147,6 @@ class Panel {
     this.math=add(root,"link");this.math.rel="stylesheet";
     const handle=add(root,"div","handle"); handle.title="拖动调整宽度";
     const main=this.main=add(root,"section");
-    main.dataset.material=XiUI.material();
     const bar=this.bar=add(main,"header");
     bar.setAttribute("role","group");bar.setAttribute("aria-label","息工具");
     const btn=(target,txt,title,fn,cls="")=>{
@@ -224,11 +223,25 @@ class Panel {
   toggle(){
     this.study.exit();this.tools.close();this.remember();this.hidden=!this.hidden;
     this.host.style.display=this.hidden?"none":"flex";
-    if(this.hidden)this.sync.close();else this.sync.open();
+    this.win.clearTimeout(this.releaseTimer);
+    if(this.hidden){
+      this.sync.close();
+      this.releaseTimer=this.win.setTimeout(()=>this.releaseHidden(),5000);
+    }else this.sync.open();
     if(!this.hidden&&!this.busy)this.refresh().catch(e=>this.fail(e));
+  }
+  releaseHidden(){
+    // A quick reopen keeps the panel. Never tear down a live web session or job.
+    if(this.dead||!this.hidden||this.webOpen||this.rt?.deepSeekBrowser)return;
+    if(this.busy||this.study.printing||this.refreshing){
+      this.releaseTimer=this.win.setTimeout(()=>this.releaseHidden(),5000);
+      return;
+    }
+    this.dispose();
   }
   dispose(){
     if(this.dead)return;
+    this.win.clearTimeout(this.releaseTimer);
     this.study.exit();this.study.destroy();this.remember();this.dead=true;this.cancel();this.observer.disconnect();this.mathResize.disconnect();this.edges.disconnect();this.releaseFonts?.();
     this.win.clearTimeout(this.timer);
     this.tools.close();this.host.remove();this.sync.dispose();panels.delete(this.reader);
@@ -285,6 +298,10 @@ class Panel {
 
   fail(e){this.note(e.message||String(e),true);Zotero.logError(e);}
   async refresh(){
+    this.refreshing=(this.refreshing||0)+1;
+    try{await this.loadDocument();}finally{this.refreshing--;}
+  }
+  async loadDocument(){
     const {c,U}=bridge(this.win);
     const base=(c===bundledCore?"chrome://xiglasscore":"chrome://litmtrans")+"/content/assets/vendor/katex/";
     if(this.fontBase!==base){

@@ -79,7 +79,7 @@ section{position:relative}
 .sheet .block img{display:block;width:auto;height:auto;max-width:100%;margin:0 auto}
 .sheet .block .katex{font-size:.9em}.sheet .block .katex-display{white-space:normal;overflow-wrap:anywhere}
 
-.booking>:not(.book){display:none!important}
+.booking>:not(.book,.xiGlint){display:none!important}
 .book{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 32%,#fff5df36,#6542201c),url("chrome://xireader/content/oak.jpg") center/cover #dfc5a4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;overflow:hidden;outline:none}
 .spread{display:flex;align-items:center;gap:1px;perspective:1800px}
 .volume{position:relative;isolation:isolate;overflow:hidden;width:800px;flex:none;box-shadow:0 1px #deceb3,0 2px #faf1dc,0 3px #c3aa85,0 5px 9px #341a0738,0 17px 40px #341a072b}
@@ -393,6 +393,7 @@ section.empty .drawer.study.engineMenu {top:var(--picker-y,60px);max-height:calc
 .drawer .choices .tick .segments {min-width:148px}
 .drawer .choices .tick .segments button {padding-inline:1px}
 .drawer .choices .tick {row-gap:6px}
+.drawer .choices label.tick {margin-inline:0;padding-inline:10px;min-height:31px;cursor:pointer}
 .drawer .choices .tick input,.sync:before {box-shadow:inset 0 0 0 1px light-dark(#49494966,#dddddd80)}
 .drawer .choices .tick input:checked:before,.sync[aria-checked=true]:after {background:var(--on-action)}
 
@@ -512,15 +513,6 @@ section.empty {
   .startActions button:last-child {height:29px;width:100%}
   .english {font-size:11px}
 }
-/* Opaque material retains the edge lighting when system transparency is off. */
-@media (prefers-reduced-transparency:reduce) {
-  section:not([data-material=glass]) :is(header,footer,.startActions,.drawer,.context,.turnbar) {
-    backdrop-filter:none;background:var(--chrome-fill);
-  }
-}
-section[data-material=solid] :is(header,footer,.startActions,.drawer,.context,.turnbar) {
-  backdrop-filter:none;background:var(--chrome);
-}
 @media (prefers-contrast:more),(forced-colors:active){
   section.empty,section:not(.empty),section:is(.empty,:not(.empty)) :is(header,footer,.startActions,.drawer,.context,.turnbar){
     background:var(--paper);backdrop-filter:none;box-shadow:none;color:var(--ink);border-color:var(--ink)
@@ -550,9 +542,6 @@ section:not(.empty) .web[hidden]+.scroll {
 section:not(.empty):has(>.web[hidden]) .drawer:is(.study,.help) {top:calc(var(--safe-top,55px) + 6px);max-height:calc(100% - var(--safe-top,55px) - 15px)}
 section:not(.empty):has(>.web[hidden]) .drawer:is(.files,.toc) {bottom:calc(var(--safe-bottom,53px) + 6px);max-height:calc(100% - var(--safe-bottom,53px) - 16px)}
 section[data-material=glass] {--xi-show:block}
-@media (prefers-reduced-transparency:no-preference) {
-  section[data-material=auto] {--xi-show:block}
-}
 section.liveGlass:not(.empty):has(>.web[hidden]) :is(header,footer,.drawer) {
   isolation:isolate;overflow:hidden;
 }
@@ -675,16 +664,16 @@ section:not(.empty) header .segments button:not([aria-pressed=true]):hover {back
 section:not(.empty) header button:enabled:active {transform:scale(.96)}
 header>button,header>.segments{z-index:1}
 .xiGlint {
-  display:var(--xi-show,none);position:absolute;top:0;left:0;z-index:0;
-  pointer-events:none;opacity:0;border-radius:24px;box-sizing:border-box;
-  background:radial-gradient(ellipse 76% 90% at var(--glow-x) var(--glow-y),light-dark(#fff,#fff8),transparent 80%),
-    linear-gradient(154deg,#fff4,transparent 60%,#fff3);
-  box-shadow:inset 0 1px 1px #fff,inset 0 -1px 1px #fff9,inset 0 -3px 6px #0001,
-    0 0 0 1px #0001,0 2px 6px #0002;
-  transition:opacity .13s ease-out;
+  display:var(--xi-show,none);position:absolute;top:0;left:0;z-index:90;
+  pointer-events:none;user-select:none;opacity:0;box-sizing:border-box;
+  background:radial-gradient(ellipse 58% 78% at var(--glow-x) var(--glow-y),#fff4,transparent 86%),
+    linear-gradient(154deg,#fff2,transparent 52%,#7771);
+  box-shadow:inset 0 1px 1px #fffe,inset 0 -1px 1px #fff8,inset 0 -3px 6px #0001,
+    0 0 0 1px #7774,0 2px 6px #0002;
+  transition:opacity .12s ease-out;
 }
 .xiGlint.lit {
-  opacity:1;transition:opacity .11s ease-out,transform .21s cubic-bezier(.2,.82,.23,1.12),width .18s ease-out,height .18s ease-out;
+  opacity:1;transition:opacity .1s ease-out,transform .18s cubic-bezier(.2,.82,.23,1.06),width .16s ease-out,height .16s ease-out;
 }
 @media(prefers-reduced-motion:reduce){
  .xiGlint,.xiGlint.lit{display:none}

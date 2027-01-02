@@ -57,9 +57,13 @@ var XiUI=(()=>{
    const adjust=dir=>set(+input.value+step*dir);
    input.oninput=()=>set(+input.value);update();
  }
- function material(){
-   return Zotero.Prefs.get("yidu.testing.powerSave")===false
-     ? Zotero.Prefs.get("yidu.material")||"glass" : "card";
+ function advanced(){
+   const value=Zotero.Prefs.get("yidu.testing.advancedMaterial");
+   // Migrate the previous inverse switch without changing the design branch.
+   if(typeof value==="boolean")return value;
+   if(Zotero.Prefs.get("yidu.testing.powerSave")!==false)return false;
+   const old=Zotero.Prefs.get("yidu.material");
+   return old!=="solid"&&(old!=="auto"||Zotero.getMainWindow().matchMedia("(prefers-reduced-transparency:no-preference)").matches);
  }
  function edges(p){
    p.views.classList.add("viewSwitch");
@@ -71,28 +75,25 @@ var XiUI=(()=>{
      }
    });
    observer.observe(p.bar);observer.observe(p.bottom);
-   const transparency=p.win.matchMedia("(prefers-reduced-transparency:no-preference)");
    const contrast=p.win.matchMedia("(prefers-contrast:more),(forced-colors:active)");
-   let release;
+   let effect,book;
    function update(){
-     const mode=p.main.dataset.material=material();
-     const live=!contrast.matches&&(mode==="glass"||mode==="auto"&&transparency.matches);
-     if(live&&!release)release=glass(p);
-     if(!live&&release){release();release=null;}
-     p.tools.tocMaterial?.();
-     const toggle=p.tools.drawer.querySelector(".powerSave input");
-     if(toggle){
-       toggle.checked=mode==="card";
-       p.tools.drawer.querySelector(".finishes").hidden=toggle.checked;
-       for(const b of p.tools.drawer.querySelectorAll("[data-finish]"))
-         b.setAttribute("aria-pressed",String(b.dataset.finish===mode));
+     const on=advanced(),live=on&&!contrast.matches;
+     p.main.dataset.material=live?"glass":"card";
+     if(live&&!effect){
+       effect=glass(p);
+       if(book)effect?.book(book);
      }
+     if(!live&&effect){effect.disconnect();effect=null;}
+     p.tools.tocMaterial?.();
+     const toggle=p.tools.drawer.querySelector(".advancedMaterial input");
+     if(toggle)toggle.checked=on;
    }
-   for(const media of [transparency,contrast])media.addEventListener("change",update);
+   contrast.addEventListener("change",update);
    update();
-   return {update,disconnect(){
-     for(const media of [transparency,contrast])media.removeEventListener("change",update);
-     observer.disconnect();release?.();
+   return {update,hide:()=>effect?.hide(),book(frame){book=frame;effect?.book(frame);},disconnect(){
+     contrast.removeEventListener("change",update);
+     observer.disconnect();effect?.disconnect();book=null;
    }};
  }
  // Only live glass registers the scrollport as a Gecko image source.
@@ -109,50 +110,75 @@ var XiUI=(()=>{
      }
    }catch(e){Zotero.logError(e);}
    if(!p.main.classList.contains("liveGlass"))return;
-   // One non-interactive highlight glides between the buttons of each row.
-   const bar=p.bar,glint=p.add(bar,"span","xiGlint");
+   // A single pointer-transparent lens covers all controls, including rebuilt menus.
+   const glint=p.add(p.main,"span","xiGlint");
    glint.setAttribute("aria-hidden","true");
-   let gap=0,ticket=0,over=null,cx=0,cy=0;
+   let ticket=0,gap=0,over,last,surface,frame,cx,cy;
    const hide=()=>{
      if(gap)p.win.clearTimeout(gap);
      gap=0;
      if(ticket)p.win.cancelAnimationFrame(ticket);
-     ticket=0;over=null;glint.classList.remove("lit");
+     ticket=0;last=surface=null;
+     over=null;glint.classList.remove("lit");
    };
    const paint=()=>{
      ticket=0;
-     if(!over?.isConnected||over.disabled||!over.clientWidth)return hide();
-     const a=bar.getBoundingClientRect(),b=over.getBoundingClientRect();
-     // Stretch briefly on entry, then settle while the light follows the pointer.
-     if(glint.classList.contains("lit")&&glint.dataset.key!==over.textContent){
-       glint.getAnimations().filter(a=>a.id==="xiRipple").forEach(a=>a.cancel());
-       glint.animate([{scale:"1 1"},{scale:"1.08 .96",offset:.45},{scale:"1 1"}],{id:"xiRipple",duration:220,easing:"ease-out"});
-     }
-     glint.dataset.key=over.textContent;
+     if(!over?.isConnected||over.disabled||!over.clientWidth||less.matches)return hide();
+     const a=p.main.getBoundingClientRect(),b=over.getBoundingClientRect();
+     const offset=over.ownerDocument===p.doc?null:frame?.getBoundingClientRect();
      const x=Math.min(1,Math.max(0,(cx-b.left)/b.width)),y=Math.min(1,Math.max(0,(cy-b.top)/b.height));
      const style=glint.style;
      style.width=b.width+"px";style.height=b.height+"px";
-     style.transform="translate3d("+(b.left-a.left-bar.clientLeft+(x-.5)*5)+"px,"+(b.top-a.top-bar.clientTop+(y-.5)*2)+"px,0)";
+     style.borderRadius=Math.min(22,b.height/2)+"px";
+     style.transform="translate3d("+(b.left+(offset?.left||0)-a.left-p.main.clientLeft+(x-.5)*4)+"px,"+(b.top+(offset?.top||0)-a.top-p.main.clientTop+(y-.5)*2)+"px,0)";
      style.setProperty("--glow-x",(x*100).toFixed(1)+"%");
-     style.setProperty("--glow-y",(y*22).toFixed(1)+"%");
-     glint.classList.add("lit");
+     style.setProperty("--glow-y",(y*55).toFixed(1)+"%");
+     if(last&&last!==over){
+       glint.getAnimations().filter(a=>a.id==="xiRipple").forEach(a=>a.cancel());
+       glint.animate([{scale:"1"},{scale:"1.03 .96",offset:.45},{scale:"1"}],{id:"xiRipple",duration:180,easing:"ease-out"});
+     }
+     last=over;glint.classList.add("lit");
    };
-   const glide=e=>{
-     if(less.matches)return;
-     const b=e.target.closest?.("button");
-     if(e.pointerType==="touch"||b?.disabled)return hide();
-     if(!b){
-       if(over&&!gap)gap=p.win.setTimeout(hide,65);
+   function move(e){
+     cx=e.clientX;cy=e.clientY;
+     if(!ticket)ticket=p.win.requestAnimationFrame(paint);
+   }
+   function enter(e){
+     if(less.matches||e.pointerType==="touch")return hide();
+     if(over&&!gap&&over.contains(e.target))return move(e);
+     if(!p.main.classList.contains("empty")&&p.scroll.contains(e.target)){
+       if(over)hide();
        return;
      }
-     if(gap){p.win.clearTimeout(gap);gap=0;}
-     over=b;cx=e.clientX;cy=e.clientY;
-     if(!ticket)ticket=p.win.requestAnimationFrame(paint);
-   };
-   bar.addEventListener("pointermove",glide);
-   bar.addEventListener("pointerleave",hide);
-   bar.addEventListener("pointercancel",hide);
-   bar.addEventListener("focusout",hide);
+     const b=e.target.closest?.("button,summary,label.tick,select");
+     if(!b&&surface?.contains(e.target)){
+       if(!gap)gap=p.win.setTimeout(hide,65);
+       return;
+     }
+     if(!b||b.disabled||b.matches(":disabled,[aria-disabled=true]")||b.control?.disabled)return hide();
+     const group=b.closest("header,footer,.drawer,.context,.startActions,.turnbar,.imageTools")||
+       (frame&&b.ownerDocument===frame.contentDocument?frame:null);
+     if(!group)return hide();
+     if(gap)p.win.clearTimeout(gap);
+     gap=0;
+     if(surface!==group)hide();
+     surface=group;
+     over=b;move(e);
+   }
+   function listen(root,add){
+     const method=add?"addEventListener":"removeEventListener";
+     root[method]("pointermove",enter,true);
+     for(const event of ["pointercancel","click","focusout","scroll"])root[method](event,hide,true);
+     root[method]("pointerleave",hide);
+   }
+   function book(next){
+     hide();
+     if(frame?.contentDocument)listen(frame.contentDocument,false);
+     frame=next;
+     if(frame?.contentDocument)listen(frame.contentDocument,true);
+   }
+   listen(p.main,true);
+   less.addEventListener("change",hide);
    p.win.addEventListener("blur",hide);
    const size=()=>{
      hide();
@@ -169,9 +195,8 @@ var XiUI=(()=>{
    const observer=new p.win.ResizeObserver(size);
    for(const node of [p.scroll,...bars])observer.observe(node);
    p.tools.drawer.addEventListener("animationend",size);
-   return ()=>{
-     bar.removeEventListener("pointermove",glide);
-     for(const event of ["pointerleave","pointercancel","focusout"])bar.removeEventListener(event,hide);
+   return {book,hide,disconnect(){
+     book(null);listen(p.main,false);less.removeEventListener("change",hide);
      p.tools.drawer.removeEventListener("animationend",size);
      hide();p.win.removeEventListener("blur",hide);
      observer.disconnect();
@@ -180,7 +205,7 @@ var XiUI=(()=>{
        node.style.removeProperty("--xi-source");node.style.removeProperty("--xi-origin");
      }
      p.doc.mozSetImageElement(id,null);
-   };
+   }};
  }
 
  function greeting(p,card){
@@ -207,5 +232,5 @@ var XiUI=(()=>{
      if(e.target===title.lastChild.firstChild){title.classList.add("arrived");title.classList.remove("replay");}
    });
  }
- return {material,edges,icon,symbol,group,separator,slider,greeting};
+ return {advanced,edges,icon,symbol,group,separator,slider,greeting};
 })();

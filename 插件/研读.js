@@ -365,7 +365,7 @@ var XiStudy=class {
        }
      };
      this.bookResize=new p.win.ResizeObserver(()=>draw());this.bookResize.observe(book);
-     draw();book.focus();if(p.main.dataset.material!=="card"&&!Zotero.Prefs.get("yidu.normal"))await open3D();
+     draw();book.focus();if(!Zotero.Prefs.get("yidu.normal"))await open3D();
    }catch(e){book.remove();this.exit();p.sync.enabled=prior;if(p.original!==orig){p.original=orig;p.draw(saved);}throw e;}
  }
  async open(tab){
@@ -427,24 +427,14 @@ var XiStudy=class {
      const native=a(label,"input");native.type="checkbox";native.setAttribute("role","switch");
      native.checked=p.sync.nativeEnabled;
      native.onchange=()=>{p.sync.nativeEnabled=native.checked;};
-     const power=a(body,"label","tick powerSave","省电模式");
-     power.title="使用纯色卡片，关闭玻璃取样和装饰动效。专注阅读默认使用普通模式，仍可手动进入 3D 书页。";
-     const toggle=a(power,"input");toggle.type="checkbox";toggle.setAttribute("role","switch");
-     const refreshMaterial=()=>{for(const panel of panels.values())panel.edges?.update();};
-     toggle.checked=p.main.dataset.material==="card";
-     toggle.onchange=()=>{Zotero.Prefs.set("yidu.testing.powerSave",toggle.checked);refreshMaterial();};
-     const surface=a(body,"div","tick finishes","界面材质");
-     surface.hidden=toggle.checked;
-     const finishes=XiUI.group(p,surface,"界面材质");
-     const mark=()=>{for(const choice of finishes.children)choice.setAttribute("aria-pressed",String(choice.dataset.finish===p.main.dataset.material));};
-     for(const [value,title] of [["auto","随系统"],["glass","玻璃"],["solid","实色"]]){
-       const choice=this.btn(finishes,title,title,()=>{
-         Zotero.Prefs.set("yidu.material",value);
-         refreshMaterial();
-       });
-       choice.dataset.finish=value;
-     }
-     mark();
+     const material=a(body,"label","tick advancedMaterial","高级材质");
+     material.title="开启无色玻璃与指针高光，关闭后使用纯色卡片。专注阅读会记住上次选择。";
+     const toggle=a(material,"input");toggle.type="checkbox";toggle.setAttribute("role","switch");
+     toggle.checked=XiUI.advanced();
+     toggle.onchange=()=>{
+       Zotero.Prefs.set("yidu.testing.advancedMaterial",toggle.checked);
+       for(const panel of panels.values())panel.edges?.update();
+     };
      XiUI.separator(p,body);
      for(const [tabName,label,key] of [["AI 助手","翻译引擎","engine"],["连接 Codex","连接 Codex","engine"],["设置","翻译设置","sliders"],["数据管理","数据管理","storage"],["导出 PDF","导出 PDF","export"]]){
        const b=act(label,()=>this.open(tabName),"navRow");

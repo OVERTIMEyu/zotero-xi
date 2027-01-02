@@ -40,6 +40,7 @@ var XiBook=class {
      highlight:loc=>this.highlight(loc),
      onExit:()=>s.exit(),onSwitchToNormal:()=>{Zotero.Prefs.set("yidu.normal",true);this.close();}
    });
+   p.edges?.book(frame);
    this.onKey=e=>{if(!this.dead)s.key(e);};
    frame.contentWindow.addEventListener("keydown",this.onKey,true);
    reader.applyTheme({background:p.host.style.getPropertyValue("--paper")});
@@ -56,6 +57,7 @@ var XiBook=class {
  close(){
    if(this.dead)return;
    this.dead=true;
+   this.p.edges?.book(null);
    this.showReference(null);
    this.targets?.clear();
    const i=(this.reader?.currentPage||1)-1;
