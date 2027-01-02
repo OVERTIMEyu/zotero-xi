@@ -65,6 +65,7 @@ async function startup({id, rootURI}) {
   }
 }
 async function shutdown() {
+  if(!xiChrome)return;
   Zotero.Reader.unregisterEventListener("renderToolbar",toolbar);
   for (const p of panels.values()) p.dispose();
   for (const r of Zotero.Reader._readers || []) {
@@ -184,6 +185,7 @@ class Panel {
       if(w!==this.mathWidth){this.mathWidth=w;if(w)this.fitFormulas();}
     });
     this.mathResize.observe(this.paper);
+    this.edges=XiUI.edges(this);
     this.font(0);
     this.ratio=Number(Zotero.Prefs.get("yidu.width"))||.49;
     this.resize=()=>{
@@ -215,12 +217,26 @@ class Panel {
   toggle(){
     this.study.exit();this.tools.close();this.remember();this.hidden=!this.hidden;
     this.host.style.display=this.hidden?"none":"flex";
-    if(this.hidden)this.sync.close();else this.sync.open();
+    this.win.clearTimeout(this.releaseTimer);
+    if(this.hidden){
+      this.sync.close();
+      this.releaseTimer=this.win.setTimeout(()=>this.releaseHidden(),5000);
+    }else this.sync.open();
     if(!this.hidden&&!this.busy)this.refresh().catch(e=>this.fail(e));
+  }
+  releaseHidden(){
+    // A quick reopen keeps the panel. Never tear down a live web session or job.
+    if(this.dead||!this.hidden||this.webOpen||this.rt?.deepSeekBrowser)return;
+    if(this.busy||this.study.printing||this.refreshing){
+      this.releaseTimer=this.win.setTimeout(()=>this.releaseHidden(),5000);
+      return;
+    }
+    this.dispose();
   }
   dispose(){
     if(this.dead)return;
-    this.study.exit();this.study.destroy();this.remember();this.dead=true;this.cancel();this.observer.disconnect();this.mathResize.disconnect();this.releaseFonts?.();
+    this.win.clearTimeout(this.releaseTimer);
+    this.study.exit();this.study.destroy();this.remember();this.dead=true;this.cancel();this.observer.disconnect();this.mathResize.disconnect();this.edges.disconnect();this.releaseFonts?.();
     this.win.clearTimeout(this.timer);
     this.tools.close();this.host.remove();this.sync.dispose();panels.delete(this.reader);
     [this.parent.style.flexDirection,this.frame.style.minWidth,this.parent.style.display]=this.orig;
@@ -256,17 +272,17 @@ class Panel {
   }
   welcome(){
     const a=this.add,card=a(this.paper,"div","greeting");
-    const book=a(card,"div","emblem");book.setAttribute("aria-hidden","true");
+    const book=a(card,"div","emblem");book.setAttribute("role","img");book.setAttribute("aria-label","息");
     const icon=a(book,"img");icon.src=baseURI+"logo.png";icon.alt="息";
     book.onpointermove=e=>{
-      if(this.win.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+      if(this.main.dataset.material==="card"||this.win.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
       const rect=book.getBoundingClientRect();
       icon.style.transform="perspective(360px) rotateX("+((.5-(e.clientY-rect.top)/rect.height)*18)+"deg) rotateY("+(((e.clientX-rect.left)/rect.width-.5)*22)+"deg) translateZ(8px)";
     };
     book.onpointerleave=()=>icon.style.transform="";
     XiUI.greeting(this,card);
     const actions=a(card,"div","startActions");
-    actions.append(this.go,this.parse);
+    actions.append(this.provider,this.go,this.parse);
     this.parse.hidden=false;
   }
   actionLabel(){
@@ -276,6 +292,10 @@ class Panel {
 
   fail(e){this.note(e.message||String(e),true);Zotero.logError(e);}
   async refresh(){
+    this.refreshing=(this.refreshing||0)+1;
+    try{await this.loadDocument();}finally{this.refreshing--;}
+  }
+  async loadDocument(){
     const {c,U}=bridge(this.win);
     const base=(c===bundledCore?"chrome://xicore":"chrome://litmtrans")+"/content/assets/vendor/katex/";
     if(this.fontBase!==base){
@@ -329,6 +349,8 @@ class Panel {
       this.paper.replaceChildren();this.sync.map();
       this.welcome();return;
     }
+    // Return the same engine picker to its toolbar slot when streaming starts.
+    if(this.provider.parentNode!==this.bar)this.busyIcon.after(this.provider);
     this.bar.insertBefore(this.go,this.webBtn);
     this.bottom.insertBefore(this.parse,this.tools.files);this.parse.hidden=true;
     const {M,U}=bridge(this.win);
@@ -384,6 +406,7 @@ class Panel {
     this.useCodex=Zotero.Prefs.get("yidu.engine")==="codex";
     this.provider.textContent=this.useCodex?"Codex":"DeepSeek";
     XiUI.icon(this.provider,"down",12,"append");
+    this.provider.setAttribute("aria-label","选择翻译引擎，当前为 "+this.provider.textContent);
     this.webBtn.hidden=this.useCodex;
     if(this.useCodex&&this.webOpen)this.showWeb(false);
     this.go.title=this.busy?"停止当前任务":"使用 "+this.provider.textContent+" 翻译全文";

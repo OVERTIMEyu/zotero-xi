@@ -1,8 +1,7 @@
 var ReaderTools=class {
   constructor(p,main,btn){
     this.p=p;this.btn=btn;this.help=p.help;
-    this.toc=btn(p.bottom,"目录","查看章节并跳转",()=>this.toggle("toc"),"toolsBtn");
-    p.bottom.prepend(this.toc);
+    this.toc=btn(main,"目录","查看章节并跳转",()=>this.toggle("toc"),"toolsBtn tocDock");
     this.files=btn(p.bottom,"文件","当前文献的缓存和附件",()=>this.toggle("files"),"toolsBtn");
     this.drawer=p.add(main,"aside","drawer");this.drawer.hidden=true;
     this.drawer.setAttribute("role","dialog");
@@ -20,9 +19,11 @@ var ReaderTools=class {
     p.root.addEventListener("pointerdown",this.dismiss);
   }
   close(){
+    this.p.edges?.hide();
     this.popup?.remove();
     this.p.study?.hide();this.kind=null;this.rev=(this.rev||0)+1;
-    this.owner=null;this.drawer.style.removeProperty("left");this.drawer.style.removeProperty("right");
+    this.tocCleanup?.();this.tocCleanup=null;
+    this.owner=null;this.drawer.style.removeProperty("--picker-y");this.drawer.style.removeProperty("left");this.drawer.style.removeProperty("right");
     this.drawer.hidden=true;this.drawer.replaceChildren();
     this.help.setAttribute("aria-expanded","false");
     this.files.setAttribute("aria-expanded","false");this.toc.setAttribute("aria-expanded","false");
@@ -357,39 +358,153 @@ var ReaderTools=class {
   }
   menu(){
     const p=this.p,body=this.body;
+    const scope=XiUI.group(p,body,"目录范围");
+    let mode=this.all?"all":"clean";
+    for(const [id,label] of [["clean","精简目录"],["all","全部标题"]]){
+      const b=this.btn(scope,label,label,()=>{mode=id;this.all=id==="all";render();});
+      b.dataset.scope=id;
+    }
     const controls=p.add(body,"div","controls");
-    const query=p.add(controls,"input");query.placeholder="查找章节";query.type="search";
-    const all=this.btn(controls,"全部标题","显示被过滤的原始标题",()=>{this.all=!this.all;render();});
-    const list=p.add(body,"div","chapters");
-    const resolve=el=>{
-      if(!p.study?.sheets)return el;
-      const row=p.sync.rows.find(r=>r.el===el);
-      return p.study.sheets.querySelector('[data-block="'+row?.b.idx+'"]')||el;
+    XiUI.icon(controls,"search",16);
+    const query=p.add(controls,"input");query.placeholder="搜索章节或编号";query.type="text";query.setAttribute("role","searchbox");
+    query.setAttribute("aria-label",query.placeholder);
+    const clear=XiUI.symbol(this.btn(controls,"","清空搜索",()=>{query.value="";render();query.focus();}),"close");
+    const meta=p.add(body,"div","tocMeta"),summary=p.add(meta,"span");
+    summary.setAttribute("role","status");p.add(meta,"span","","PDF 页");
+    const list=p.add(body,"nav","chapters");list.setAttribute("aria-label","章节与页码");
+    const mapped=new Map();
+    for(const row of p.sync.rows)if(!mapped.has(row.el))mapped.set(row.el,row.b);
+    const pages=p.study.sheets;
+    const target=x=>{
+      if(!pages)return x.el;
+      const b=mapped.get(x.el);
+      if(!b)return null;
+      return pages.querySelector('[data-block="'+b.idx+'"]')||pages.querySelector('[data-page="'+b.page+'"]');
     };
-    const render=()=>{
-      all.textContent=this.all?"精简目录":"全部标题";
-      const chapters=this.all?this.entries:this.clean;
-      const term=query.value.trim().toLowerCase();
-      const line=p.scroll.getBoundingClientRect().top+p.scroll.clientHeight*.28;
-      const cur=chapters.filter(x=>resolve(x.el).getBoundingClientRect().top<=line).at(-1);
-      list.replaceChildren();
-      let current;
-      for(const x of chapters){
-        if(!x.text.toLowerCase().includes(term))continue;
-        const b=this.btn(list,x.text,x.text,()=>{
-          this.close();p.sync.pending=null;p.sync.pause=0;p.sync.echo={};
-          p.scroll.scrollTop+=resolve(x.el).getBoundingClientRect().top-p.scroll.getBoundingClientRect().top-15;
-          if(!p.study.sheets){p.sync.update();p.sync.follow("tr",true);}
-        },"chapter");
-        b.style.paddingInlineStart=(10+14*Math.min(4,x.level-1))+"px";
-        if(x.level===1)b.classList.add("major");
-        if(cur===x){current=b;b.setAttribute("aria-current","location");}
+    const normal=text=>text.normalize("NFKC").toLowerCase().replace(/\s+/g,"");
+    let rows=[],current,frame;
+    // Only the current row samples the scrollport. Page scrolling repaints its
+    // source automatically; move the lens when the list itself scrolls.
+    const lens=()=>{
+      const button=current?.button;
+      if(!button?.isConnected||p.main.dataset.material!=="glass"||!p.main.classList.contains("liveGlass"))return;
+      const view=p.scroll.getBoundingClientRect(),r=button.getBoundingClientRect();
+      button.style.setProperty("--lens",(view.left-r.left-1)+"px "+(view.top-r.top-1)+"px");
+    };
+    const resize=new p.win.ResizeObserver(lens);
+    this.tocMaterial=()=>{
+      resize.disconnect();
+      this.drawer.removeEventListener("animationend",lens);
+      list.removeEventListener("scroll",lens);
+      if(p.main.dataset.material!=="glass"||!p.main.classList.contains("liveGlass"))return;
+      resize.observe(list);resize.observe(p.scroll);
+      list.addEventListener("scroll",lens,{passive:true});
+      this.drawer.addEventListener("animationend",lens);
+    };
+    this.tocMaterial();
+    const track=(reveal=false)=>{
+      if(!list.isConnected)return;
+      const rect=p.scroll.getBoundingClientRect();
+      const line=rect.top+Math.max(p.readInset+16,rect.height*.28);
+      let active=null;
+      for(const item of rows){
+        if(!item.el?.getClientRects().length)continue;
+        if(item.el.getBoundingClientRect().top>line)break;
+        active=item;
       }
-      if(!list.childElementCount)p.add(list,"p","","未找到匹配的章节");
-      if(current)list.scrollTop+=current.getBoundingClientRect().top-list.getBoundingClientRect().top-list.clientHeight*.35;
+      const changed=current!==active;
+      if(changed){
+        current?.button?.removeAttribute("aria-current");
+        current=active;
+        current?.button?.setAttribute("aria-current","location");
+      }
+      if(reveal&&current?.button&&!query.value)
+        list.scrollTop+=current.button.getBoundingClientRect().top-list.getBoundingClientRect().top-list.clientHeight*.32;
+      if(changed||reveal)lens();
     };
-    query.addEventListener("input",render);render();query.focus({preventScroll:true});
+    // Use the rendered title, so search marks, font changes and narrow panels all reflow correctly.
+    const titles=new p.win.ResizeObserver(entries=>{
+      for(const {target,contentRect} of entries){
+        const line=parseFloat(p.win.getComputedStyle(target).lineHeight);
+        target.closest(".chapter")?.classList.toggle("multiline",contentRect.height>line*1.5);
+      }
+    });
+    const render=()=>{
+      titles.disconnect();
+      const chapters=this.all?this.entries:this.clean;
+      for(const b of scope.children)b.setAttribute("aria-pressed",String(b.dataset.scope===mode));
+      const term=normal(query.value);clear.hidden=!query.value;
+      list.replaceChildren();list.scrollTop=0;
+      rows=chapters.map(x=>({x,el:target(x)}));
+      let count=0;
+      for(const item of rows){
+        const {x,el}=item;
+        if(!normal(x.text).includes(term))continue;
+        const page=mapped.get(x.el)?.page;
+        const label=Number.isInteger(page)?String(page+1):"";
+        const b=item.button=this.btn(list,"",x.text+(label?"，PDF 第 "+label+" 页":""),()=>{
+          const dest=target(x);
+          if(!dest){p.note("排版中未找到该章节，请切换到流式阅读");return;}
+          const keyboard=b.matches(":focus-visible");
+          this.close();p.sync.stopMotion();p.sync.pending=null;p.sync.pause=0;p.sync.echo={};
+          p.scroll.scrollTop+=dest.getBoundingClientRect().top-p.scroll.getBoundingClientRect().top-p.readInset-12;
+          if(!pages){p.sync.update();p.sync.follow("tr",true);}
+          else p.study.layoutFollow("tr",true);
+          if(keyboard)p.scroll.focus({preventScroll:true});
+        },"chapter");
+        b.style.setProperty("--level",Math.min(3,x.level-1));
+        if(x.level===1)b.classList.add("major");
+        const words=p.add(b,"span","tocWords");
+        if(x.seq&&x.text.startsWith(x.seq)){
+          p.add(words,"span","tocIndex",x.seq);
+          p.add(words,"span","",x.text.slice(x.seq.length).replace(/^[.、:：\s]+/,""));
+        }else p.add(words,"span","",x.text);
+        if(term){
+          const node=words.lastElementChild,txt=node.textContent;
+          const raw=query.value.trim(),pos=txt.toLowerCase().indexOf(raw.toLowerCase());
+          if(pos>=0){
+            node.textContent=txt.slice(0,pos);
+            p.add(node,"mark","",txt.slice(pos,pos+raw.length));
+            node.append(txt.slice(pos+raw.length));
+          }
+        }
+        titles.observe(words.lastElementChild);
+        p.add(b,"span","tocPage",label);
+        count++;
+      }
+      summary.textContent=term?count+" 个匹配结果":count+" 个标题";
+      if(!count){
+        p.add(list,"p","tocNone","没有匹配的章节");
+        this.btn(list,"清空搜索","清空搜索",()=>clear.click(),"tocReset");
+      }
+      track(true);
+    };
+    query.addEventListener("input",render);
+    query.addEventListener("keydown",e=>{
+      if(e.isComposing)return;
+      if(e.key==="Escape"&&query.value){e.stopPropagation();e.preventDefault();clear.click();}
+      if(e.key==="Enter"||e.key==="ArrowDown"){
+        e.preventDefault();e.stopPropagation();
+        const b=list.querySelector(".chapter");
+        if(e.key==="Enter")b?.click();else b?.focus();
+      }
+    });
+    const scroll=()=>{
+      if(frame)return;
+      frame=p.win.requestAnimationFrame(()=>{frame=0;track();});
+    };
+    p.scroll.addEventListener("scroll",scroll);
+    this.tocCleanup=()=>{
+      this.tocMaterial=null;
+      titles.disconnect();resize.disconnect();
+      this.drawer.removeEventListener("animationend",lens);
+      list.removeEventListener("scroll",lens);
+      p.scroll.removeEventListener("scroll",scroll);
+      if(frame)p.win.cancelAnimationFrame(frame);
+    };
+    render();query.focus({preventScroll:true});
   }
+
   format(n){return n>=1048576?(n/1048576).toFixed(2)+" MiB":n>=1024?(n/1024).toFixed(1)+" KiB":n+" B";}
   context(){
     const p=this.p,{c}=bridge(p.win),ctx=p.ctx;
@@ -522,7 +637,7 @@ var ReaderTools=class {
     body.replaceChildren();
     const action=(parent,label,fn)=>this.btn(parent,label,label,async()=>{
       try{await fn();}catch(e){Services.prompt.alert(p.win,"息",e.message||String(e));}
-    },"fileAction");
+    },label==="删除"?"fileAction danger":"fileAction");
     const total=a=>a.reduce((s,f)=>s+(f.size||0),0);
     const title=add(body,"div","fileLine");
     add(title,"strong","", "本篇缓存 · "+this.format(total(rows)));

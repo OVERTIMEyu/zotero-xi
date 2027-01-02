@@ -67,7 +67,8 @@ with zipfile.ZipFile(src) as z:
     ui=source('workbench.xhtml')
     body=ui[ui.index('<div id="book-reader-overlay"'):ui.index('<div id="toast-region"')]
     css=source('workbench.css')
-    files['book/reader.css']=binary(':root{--sans:"PingFang SC","苹方-简","Microsoft YaHei UI",sans-serif}*{box-sizing:border-box}body{margin:0}button{cursor:pointer;font:inherit;border:0;background:none} [hidden]{display:none!important}'+css[css.index('.book-reader-overlay {'):])
+    files['book/reader.css']=binary(':root{--sans:"PingFang SC","苹方-简","Microsoft YaHei UI",sans-serif}*{box-sizing:border-box}body{margin:0}button{cursor:pointer;font:inherit;border:0;background:none} [hidden]{display:none!important}'+css[css.index('.book-reader-overlay {'):]
+        + '\n.book-reader-cap,.book-reader-tray{background:#faf9f6;backdrop-filter:none}')
     files['book/index.xhtml']=binary("""<html xmlns="http://www.w3.org/1999/xhtml"><head><title>息 · 专注阅读</title>
 <link rel="stylesheet" href="reader.css"/>
 <script src="init.js"></script><script src="sentence-highlight.js"></script><script src="book-reader.js"></script>

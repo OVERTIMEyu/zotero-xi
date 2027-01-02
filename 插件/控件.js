@@ -1,6 +1,7 @@
 // Shared controls for the reader's shadow root. Icons retain intrinsic geometry without CSS.
 var XiUI=(()=>{
  const paths={
+   search:"M18 11a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 5 5",
    book:"M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14",
    flow:"M4 5h16M4 10h11M4 15h16M4 20h12",
    layout:"M3 4h18v16H3z M12 4v16M6 8h3 M6 12h3 M15 8h3 M15 12h3 M15 16h3",
@@ -9,9 +10,11 @@ var XiUI=(()=>{
    sliders:"M3 6h9m4 0h5 M3 12h3m4 0h11 M3 18h11m4 0h3 M13 4v4 M7 10v4 M15 16v4",
    storage:"M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0 M4 6v12a8 3 0 0 0 16 0V6 M4 12a8 3 0 0 0 16 0",
    export:"M12 3v12m-5-5 5 5 5-5 M4 16v4h16v-4",
+   translate:"M3 6h11M8.5 3v3M12 6Q11 14 3 17M5 9q2 5 6 7M12 21l4.5-11L21 21M14 17h5",
    engine:"M4 5h16v14H4z M7 9l3 3-3 3 M13 15h4",
    close:"M6 6l12 12M18 6 6 18", next:"M9 6l6 6-6 6",prev:"M15 6l-6 6 6 6",down:"M6 9l6 6 6-6",
    tick:"M5 12l5 5 9-10",reload:"M20 11a8 8 0 1 0-2 6 M20 4v7h-7",
+   info:"M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 11v5 M12 7.6v.2",
    help:"M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 7.5v5.5 M12 16.3v.2",
    outline:"M4 6h.2M4 12h.2M4 18h.2M9 6h11M9 12h11M9 18h11",
    files:"M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z M3 10h18",
@@ -56,7 +59,170 @@ var XiUI=(()=>{
    const adjust=dir=>set(+input.value+step*dir);
    input.oninput=()=>set(+input.value);update();
  }
+ function advanced(){
+   const value=Zotero.Prefs.get("yidu.advancedMaterial");
+   // Migrate the previous inverse switch without changing the design branch.
+   if(typeof value==="boolean")return value;
+   if(Zotero.Prefs.get("yidu.powerSave")!==false)return false;
+   const old=Zotero.Prefs.get("yidu.material");
+   return old!=="solid"&&(old!=="auto"||Zotero.getMainWindow().matchMedia("(prefers-reduced-transparency:no-preference)").matches);
+ }
+ function materialStyle(){
+   return Zotero.Prefs.get("yidu.materialStyle")==="blur"?"blur":"glass";
+ }
+ function edges(p){
+   p.views.classList.add("viewSwitch");
+   Object.defineProperty(p,"readInset",{get:()=>p.webOpen?0:p.bar.offsetHeight+10});
+   const observer=new p.win.ResizeObserver(entries=>{
+     for(const {target} of entries){
+       const top=target===p.bar,h=target.offsetHeight;
+       if(h)p.main.style.setProperty(top?"--safe-top":"--safe-bottom",(h+(top?10:11))+"px");
+     }
+   });
+   observer.observe(p.bar);observer.observe(p.bottom);
+   const contrast=p.win.matchMedia("(prefers-contrast:more),(forced-colors:active)");
+   const opaque=p.win.matchMedia("(prefers-reduced-transparency:reduce)");
+   let effect,lens;
+   function update(){
+     const on=advanced(),style=materialStyle();
+     // The in-app switch is an explicit override. Windows can disable transparency
+     // even without high contrast (including while on battery).
+     const explicit=Zotero.Prefs.get("yidu.advancedMaterial")===true;
+     const mode=p.main.classList.contains("booking")?"focus":
+       on&&!contrast.matches&&(explicit||!opaque.matches)?style:"card";
+     p.main.dataset.material=mode;
+     const frosted=mode==="glass"||mode==="blur";
+     if(frosted&&!effect)effect=frost(p);
+     if(mode==="glass"&&effect&&!lens)lens=pointerLens(p);
+     if(mode!=="glass"&&lens){lens.disconnect();lens=null;}
+     if(!frosted&&effect){effect.disconnect();effect=null;}
+     p.tools.tocMaterial?.();
+     const toggle=p.tools.drawer.querySelector(".advancedMaterial input");
+     if(toggle)toggle.checked=on;
+     const group=p.tools.drawer.querySelector(".materialStyle");
+     if(group){
+       group.hidden=!on;
+       for(const b of group.children){
+         b.setAttribute("aria-pressed",String(style===b.dataset.style));
+         b.disabled=mode==="card";
+       }
+       group.title=mode==="card"?"系统已开启高对比度或减少透明度，暂时使用色卡":"";
+     }
+   }
+   for(const mq of [contrast,opaque])mq.addEventListener("change",update);
+   update();
+   return {update,hide:()=>lens?.hide(),disconnect(){
+     for(const mq of [contrast,opaque])mq.removeEventListener("change",update);
+     observer.disconnect();lens?.disconnect();effect?.disconnect();
+   }};
+   // The two translucent finishes share a single Gecko source. Plain blur has no pointer listeners.
+   function frost(p){
+     const id="xiScroll"+Zotero.Utilities.generateObjectKey();
+     const bars=[p.bar,p.bottom,p.tools.toc,p.tools.drawer];
+     if(!p.win.CSS.supports("background-image","-moz-element(#"+id+")")||!p.doc.mozSetImageElement)return;
+     try{p.doc.mozSetImageElement(id,p.scroll);}catch(e){Zotero.logError(e);return;}
+     p.main.classList.add("liveGlass");
+     for(const bar of bars)bar.style.setProperty("--xi-source","-moz-element(#"+id+")");
+     const size=()=>{
+       lens?.resize();
+       const viewport=p.scroll.getBoundingClientRect();
+       if(!viewport.width||!viewport.height)return;
+       for(const bar of bars){
+         const r=bar.getBoundingClientRect();
+         if(!r.width||!r.height)continue;
+         bar.style.setProperty("--xi-origin",(viewport.left-r.left-1)+"px "+(viewport.top-r.top-1)+"px");
+       }
+     };
+     const observer=new p.win.ResizeObserver(size);
+     for(const node of [p.scroll,...bars])observer.observe(node);
+     p.tools.drawer.addEventListener("animationend",size);
+     return {disconnect(){
+       p.tools.drawer.removeEventListener("animationend",size);
+       observer.disconnect();
+       p.main.classList.remove("liveGlass");
+       for(const node of bars){
+         node.style.removeProperty("--xi-source");node.style.removeProperty("--xi-origin");
+       }
+       p.doc.mozSetImageElement(id,null);
+     }};
+   }
+ }
+ function pointerLens(p){
+   const less=p.win.matchMedia("(prefers-reduced-motion:reduce)");
+   // A single pointer-transparent lens covers all controls, including rebuilt menus.
+   const glint=p.add(p.main,"span","xiGlint");
+   glint.setAttribute("aria-hidden","true");
+   const rim=p.add(glint,"span","xiRim");
+   let ticket=0,over,cx,cy,last,spring;
+   const hide=()=>{
+     if(ticket)p.win.cancelAnimationFrame(ticket);
+     ticket=0;
+     last=over=null;glint.classList.remove("lit");
+   };
+   const paint=()=>{
+     ticket=0;
+     if(!over?.isConnected||over.disabled||!over.clientWidth||less.matches)return hide();
+     const a=p.main.getBoundingClientRect(),b=over.getBoundingClientRect();
+     const x=Math.min(1,Math.max(0,(cx-b.left)/b.width)),y=Math.min(1,Math.max(0,(cy-b.top)/b.height));
+     const style=glint.style;
+     if(last!==over||style.height!==b.height+"px"){
+       style.borderRadius=over.matches(".chapter")?p.win.getComputedStyle(over).borderTopLeftRadius:"var(--control-radius)";
+     }
+     style.width=b.width+"px";style.height=b.height+"px";
+     style.transform="translate3d("+(b.left-a.left-p.main.clientLeft)+"px,"+(b.top-a.top-p.main.clientTop)+"px,0)";
+     style.setProperty("--glow-x",(x*100).toFixed(1)+"%");
+     style.setProperty("--glow-y",(y*55).toFixed(1)+"%");
+     // Bounce the reflection in place. The hit box never travels between rows.
+     if(last!==over){
+       spring?.cancel();
+       spring=rim.animate([
+         {transform:"scale(.92,1.04)"},{transform:"scale(1.075,.94)",offset:.33},
+         {transform:"scale(.982,1.022)",offset:.65},{transform:"scale(1)"}
+       ],{duration:290,easing:"ease-out"});
+       last=over;
+     }
+     glint.classList.add("lit");
+   };
+   function move(e){
+     cx=e.clientX;cy=e.clientY;
+     if(!ticket)ticket=p.win.requestAnimationFrame(paint);
+   }
+   function enter(e){
+     if(less.matches||e.pointerType==="touch")return hide();
+     if(over&&over.contains(e.target))return move(e);
+     if(!p.main.classList.contains("empty")&&p.scroll.contains(e.target)){
+       if(over)hide();
+       return;
+     }
+     // Keep the lens on the control itself, never the surrounding settings row.
+     const b=e.target.closest?.("button");
+     if(!b||b.disabled||b.matches(":disabled,[aria-disabled=true],[role=switch],.navRow,.engine,.strategyList button,.context button"))return hide();
+     if(!b.closest("header,footer,.tocDock,.drawer,.context,.startActions,.imageTools"))return hide();
+     over=b;move(e);
+   }
+   function scroll(e){
+     // A PDF reflow behind a stationary toolbar must not cancel its pending highlight.
+     if(over&&e.target.contains?.(over))hide();
+   }
+   function listen(root,add){
+     const method=add?"addEventListener":"removeEventListener";
+     root[method]("pointermove",enter,true);
+     root[method]("scroll",scroll,true);
+     for(const event of ["pointercancel","click","focusout"])root[method](event,hide,true);
+     root[method]("pointerleave",hide);
+   }
+   listen(p.main,true);
+   less.addEventListener("change",hide);
+   p.win.addEventListener("blur",hide);
+   return {hide,resize(){if(!ticket)hide();},disconnect(){
+     hide();listen(p.main,false);less.removeEventListener("change",hide);
+     spring?.cancel();p.win.removeEventListener("blur",hide);
+     glint.remove();
+   }};
+ }
+
  function greeting(p,card){
+
    const h=new Date().getHours(),part=h<5?0:h<11?1:h<14?2:h<18?3:4;
    const cn=["您好","早上好","中午好","下午好","晚上好"][part]+"，研究员！";
    const en=["Hello","Good morning","Good afternoon","Good afternoon","Good evening"][part]+", Researcher!";
@@ -79,5 +245,5 @@ var XiUI=(()=>{
      if(e.target===title.lastChild.firstChild){title.classList.add("arrived");title.classList.remove("replay");}
    });
  }
- return {icon,symbol,group,separator,slider,greeting};
+ return {advanced,edges,icon,symbol,group,separator,slider,greeting};
 })();

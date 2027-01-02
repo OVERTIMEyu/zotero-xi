@@ -15,7 +15,7 @@ var XiStudy=class {
    this.escape=e=>{
      if(e.defaultPrevented||this.closePreview||p.hidden||!p.host.getClientRects().length)return;
      if(this.focus){this.key(e);return;}
-     if(e.key==="Escape"&&p.tools.kind)p.tools.close();
+     if(e.key==="Escape"&&p.tools.kind&&!e.composedPath().includes(p.tools.drawer))p.tools.close();
    };
    p.win.addEventListener("keydown",this.escape,true);
    this.onResize=new p.win.ResizeObserver(()=>this.scale());
@@ -122,12 +122,12 @@ var XiStudy=class {
    const pdf=side==="pdf",from=pdf?container:tr,to=pdf?tr:container;
    if(!force&&Math.abs(s.echo[side]-from.scrollTop)<1.5)return;
    delete s.echo[side];
-   const top=from.getBoundingClientRect().top;
+   const top=from.getBoundingClientRect().top+(pdf?0:p.readInset||0);
    const pair=this.pageAt(top+1,pdf);
    if(!pair)return;
    const dest=pair.target.getBoundingClientRect();
    const progress=Math.max(0,Math.min(1,(top-pair.rect.top)/pair.rect.height));
-   if(dest.height)s.write(pdf?"tr":"pdf",to,to.scrollTop+dest.top-to.getBoundingClientRect().top+progress*dest.height);
+   if(dest.height)s.write(pdf?"tr":"pdf",to,to.scrollTop+dest.top-to.getBoundingClientRect().top-(pdf?p.readInset||0:0)+progress*dest.height);
  }
  preview(image){this.closePreview?.();new XiMedia(this,image);}
  clearImages(){
@@ -136,7 +136,7 @@ var XiStudy=class {
  }
  themeImages(){
    this.clearImages();
-   for(const img of this.p.root.querySelectorAll("article img,.sheets img,.volume img")){
+   for(const img of this.p.root.querySelectorAll("article img,.sheets img")){
      img.style.removeProperty("--themed-image");this.themeImage(img);
    }
  }
@@ -159,7 +159,7 @@ var XiStudy=class {
        canvas.toBlob(blob=>{
          if(cache!==this.images||!blob)return;
          const link=p.win.URL.createObjectURL(blob);cache.set(key,link);
-         for(const el of p.root.querySelectorAll("article img,.sheets img,.volume img"))
+         for(const el of p.root.querySelectorAll("article img,.sheets img"))
            if(el.src===key)el.style.setProperty("--themed-image","url("+link+")");
        });
      }catch(e){Zotero.debug("息 · 保留原图 "+e);}
@@ -254,10 +254,10 @@ var XiStudy=class {
    this.closePreview?.();this.scene?.close();
    if(this.focus){
      for(const volume of this.book.querySelectorAll(".volume"))volume.stopTurn?.();
-     this.bookResize?.disconnect();this.turn=null;this.focus=false;this.book.remove();this.book=null;p.host.style.cssText=this.previous;
-     p.main.classList.remove("booking");p.resize();p.sync.enabled=this.priorSync;p.sync.label();
+     this.bookResize?.disconnect();this.turn=null;this.focus=false;this.book.remove();this.book=null;Object.assign(p.host.style,this.previous);
+     p.main.classList.remove("booking");p.edges.update();p.resize();p.sync.enabled=this.priorSync;p.sync.label();
      const row=p.sync.rows.find(r=>r.b.page===this.bookPage);
-     if(row){p.sync.update();p.scroll.scrollTop=row.btop;p.sync.driver="tr";}
+     if(row){p.sync.update();p.scroll.scrollTop=row.btop-(p.readInset||0);p.sync.driver="tr";}
      p.sync.schedule();
    }
    this.leaveLayout();this.updateModes();
@@ -287,9 +287,11 @@ var XiStudy=class {
      const left=await make(true),right=p.translation?await make(false):null;
      if(p.original!==orig){p.original=orig;p.draw(saved);}
      if(!left.children.length)throw Error("缺少排版坐标");
-     this.previous=p.host.style.cssText;this.focus=true;this.priorSync=prior;
-     Object.assign(p.host.style,{position:"fixed",inset:Math.max(0,p.parent.getBoundingClientRect().top)+"px 0 0",width:"100vw",zIndex:"10000"});
-     p.main.classList.add("booking");book.tabIndex=0;
+     const fullscreen={position:"fixed",inset:Math.max(0,p.parent.getBoundingClientRect().top)+"px 0 0",width:"100vw",zIndex:"10000"};
+     this.previous=Object.fromEntries(Object.keys(fullscreen).map(k=>[k,p.host.style[k]]));
+     this.focus=true;this.priorSync=prior;
+     Object.assign(p.host.style,fullscreen);
+     p.main.classList.add("booking");p.edges.update();book.tabIndex=0;
      const pages=[...left.children].map(x=>Number(x.dataset.page));
      const pane=Zotero.Prefs.get("yidu.pane");
      let side=right?(["source","translated"].includes(pane)?pane:"both"):"source",index=Math.max(0,pages.indexOf(page));
@@ -319,11 +321,12 @@ var XiStudy=class {
            this.turnPaper(volume,old,current,dir,delay,fast);
          }
        }
+       for(const b of controls.querySelectorAll("[data-pane]"))b.setAttribute("aria-pressed",String(b.dataset.pane===side));
        label.textContent=(index+1)+" / "+pages.length;prev.disabled=!index;next.disabled=index===pages.length-1;
      };
      const prev=this.btn(controls,"‹","上一页",()=>draw(-1)),label=a(controls,"span");
      const next=this.btn(controls,"›","下一页",()=>draw(1));
-     if(right)for(const [v,n] of [["source","原文"],["both","对照"],["translated","译文"]])this.btn(controls,n,n,()=>{side=v;Zotero.Prefs.set("yidu.pane",v);draw();});
+     if(right)for(const [v,n] of [["source","原文"],["both","对照"],["translated","译文"]])this.btn(controls,n,n,()=>{side=v;Zotero.Prefs.set("yidu.pane",v);draw();}).dataset.pane=v;
      const open3D=async()=>{
        if(this.scene||!this.focus)return;
        left.stopTurn?.();right?.stopTurn?.();
@@ -367,6 +370,68 @@ var XiStudy=class {
      draw();book.focus();if(!Zotero.Prefs.get("yidu.normal"))await open3D();
    }catch(e){book.remove();this.exit();p.sync.enabled=prior;if(p.original!==orig){p.original=orig;p.draw(saved);}throw e;}
  }
+ strategy(body,U){
+   const p=this.p,a=p.add;
+   const field=a(body,"div","field strategy"),title=a(field,"div","strategyTitle","翻译策略");
+   const info=this.btn(title,"","查看两种翻译策略的区别",()=>expand(help.hidden?help:null),"strategyInfo");
+   XiUI.icon(info,"info",17);
+   const opener=this.btn(field,"","",()=>expand(list.hidden?list:null),"strategyPicker");
+   const current=a(opener,"span");
+   XiUI.icon(opener,"down",15,"append");
+   const list=a(field,"div","strategyList"),help=a(field,"div","strategyHelp");
+   list.id="xiStrategyList";help.id="xiStrategyHelp";
+   list.setAttribute("role","group");list.setAttribute("aria-label","翻译策略");
+   opener.setAttribute("aria-controls",list.id);info.setAttribute("aria-controls",help.id);
+   for(const [name,detail] of [
+     ["全文连续翻译","通读全文，尽量统一术语。一般论文推荐。"],
+     ["分块翻译","把长文拆开翻译，适合全文超出模型输入限制时使用。跨块衔接可能稍弱。"]
+   ]){
+     const line=a(help,"div");a(line,"strong","",name);a(line,"span","",detail);
+   }
+   function expand(target){
+     list.hidden=target!==list;help.hidden=target!==help;
+     opener.setAttribute("aria-expanded",String(!list.hidden));
+     info.setAttribute("aria-expanded",String(!help.hidden));
+   }
+   const options=[["full_context","全文连续翻译"],["chunked","分块翻译"]];
+   const items=options.map(([value,name])=>{
+     const b=this.btn(list,name,name,()=>{
+       if(p.busy)return;
+       U.setPref("translationMode",value);
+       refresh();expand();opener.focus({preventScroll:true});
+       p.note("翻译策略已保存 · 下次翻译生效");
+     });
+     XiUI.icon(b,"tick",15,"append");
+     return b;
+   });
+   function refresh(){
+     const value=translationStrategy(p.win);
+     options.forEach(([key,name],i)=>{
+       items[i].setAttribute("aria-pressed",String(key===value));
+       if(key===value)current.textContent=name;
+     });
+     opener.setAttribute("aria-label","翻译策略，"+current.textContent);
+   }
+   opener.disabled=p.busy;
+   refresh();expand();
+   field.addEventListener("keydown",e=>{
+     if(e.key==="Escape"&&(!list.hidden||!help.hidden)){
+       e.stopPropagation();e.preventDefault();
+       const button=list.hidden?info:opener;
+       expand();button.focus();
+     }else if((e.key==="ArrowDown"||e.key==="ArrowUp")&&e.target!==info){
+       e.stopPropagation();e.preventDefault();
+       expand(list);
+       const i=items.indexOf(e.target);
+       (i<0?items.find(b=>b.getAttribute("aria-pressed")==="true"):items[(i+(e.key==="ArrowDown"?1:-1)+items.length)%items.length]).focus();
+     }
+   });
+   field.addEventListener("focusout",()=>{
+     // Gecko may omit relatedTarget while focus moves inside the shadow tree.
+     p.win.setTimeout(()=>{if(!field.contains(p.root.activeElement))expand();},0);
+   });
+   body.addEventListener("pointerdown",e=>{if(!field.contains(e.target))expand();});
+ }
  async open(tab){
    const p=this.p,t=p.tools,a=p.add,{c,U}=bridge(p.win);
    if(t.kind==="study"&&this.tab===tab){t.close();return;}
@@ -387,7 +452,13 @@ var XiStudy=class {
    p.win.requestAnimationFrame(()=>{
      if(!body.isConnected)return;
      if(engineTab&&owner===p.provider){
-       const x=owner.getBoundingClientRect().left-p.main.getBoundingClientRect().left;
+       const pos=owner.getBoundingClientRect(),panel=p.main.getBoundingClientRect();
+       const x=pos.left-panel.left;
+       if(p.main.classList.contains("empty")){
+         const bottom=pos.bottom-panel.top+10,top=pos.top-panel.top-d.offsetHeight-10;
+         const y=bottom+d.offsetHeight+8<=panel.height?bottom:top>=8?top:(panel.height-d.offsetHeight)/2;
+         d.style.setProperty("--picker-y",Math.max(6,y)+"px");
+       }
        d.style.left=Math.max(6,Math.min(x,p.main.clientWidth-d.offsetWidth-6))+"px";d.style.right="auto";
      }
      if(owner.matches(":focus-visible"))body.querySelector("button:not(:disabled),input")?.focus({preventScroll:true});
@@ -403,7 +474,7 @@ var XiStudy=class {
    if(tab==="研读"){
      body.classList.add("choices");body.setAttribute("aria-label","阅读选项");
      const modes=XiUI.group(p,body,"阅读视图");
-     this.modes(modes,false);
+     modes.classList.add("menuModes");this.modes(modes,false);
      if(p.source)XiUI.slider(p,body,this.btn);
      const row=a(body,"div","tick","同句高亮");
      const gestures=XiUI.group(p,row,"双栏同句高亮");
@@ -420,8 +491,23 @@ var XiStudy=class {
      const native=a(label,"input");native.type="checkbox";native.setAttribute("role","switch");
      native.checked=p.sync.nativeEnabled;
      native.onchange=()=>{p.sync.nativeEnabled=native.checked;};
+     const material=a(body,"label","tick advancedMaterial","高级材质");
+     material.title="开启后可选择液态玻璃或简单模糊，关闭后使用浅灰色卡。";
+     const toggle=a(material,"input");toggle.type="checkbox";toggle.setAttribute("role","switch");
+     const apply=(key,value)=>{
+       Zotero.Prefs.set("yidu."+key,value);
+       for(const panel of panels.values())panel.edges?.update();
+     };
+     toggle.onchange=()=>apply("advancedMaterial",toggle.checked);
+     const styles=XiUI.group(p,body,"高级材质样式");
+     styles.classList.add("materialStyle");
+     for(const [value,name,title] of [["glass","液态玻璃","背景模糊，控件随指针高光回弹"],["blur","简单模糊","只模糊背景，关闭指针玻璃动效"]]){
+       const b=this.btn(styles,name,title,()=>apply("materialStyle",value));
+       b.dataset.style=value;
+     }
+     p.edges.update();
      XiUI.separator(p,body);
-     for(const [tabName,label,key] of [["AI 助手","翻译引擎","engine"],["连接 Codex","连接 Codex","engine"],["设置","翻译设置","sliders"],["数据管理","数据管理","storage"],["导出 PDF","导出 PDF","export"]]){
+     for(const [tabName,label,key] of [["AI 助手","翻译引擎","translate"],["连接 Codex","连接 Codex","engine"],["设置","翻译设置","sliders"],["数据管理","数据管理","storage"],["导出 PDF","导出 PDF","export"]]){
        const b=act(label,()=>this.open(tabName),"navRow");
        XiUI.icon(b,key);
        if(tabName==="AI 助手")a(b,"small","trailing",p.provider.textContent);
@@ -439,10 +525,7 @@ var XiStudy=class {
      const cfg=c.getSettings();
      body.classList.add("preferences");
      const lang=field("目标语言",cfg.targetLanguage);
-     const mode=a(a(body,"label","field","翻译策略"),"select");mode.parentNode.hidden=p.useCodex;
-     for(const [v,n] of [["full_context","全文连续翻译"],["chunked","分块翻译"]])a(mode,"option","",n).value=v;
-     mode.value=translationStrategy(p.win);mode.disabled=p.busy;
-     mode.onchange=()=>{U.setPref("translationMode",mode.value);p.note("翻译策略已保存");};
+     if(!p.useCodex)this.strategy(body,U);
      const inst=field("术语与文风",cfg.customTranslationInstruction,true);inst.placeholder="例如将 grouser 统一译为履齿";
      XiUI.separator(p,body);
      const token=field("MinerU 令牌");token.type="password";token.autocomplete="off";token.placeholder=c.secrets.has("mineru")?"已设置，留空保留":"首次解析时需要";
@@ -475,7 +558,7 @@ var XiStudy=class {
            c.secrets._cache.set("mineru",value);
          }else if(!await c.secrets.setMinerUToken(value))throw Error("令牌保存失败");
        }
-       for(const [k,v] of Object.entries({targetLanguage:lang.value.trim(),translationMode:mode.value,translationReferencePaths:JSON.stringify(paths),customTranslationInstruction:inst.value.trim()}))U.setPref(k,v);
+       for(const [k,v] of Object.entries({targetLanguage:lang.value.trim(),translationReferencePaths:JSON.stringify(paths),customTranslationInstruction:inst.value.trim()}))U.setPref(k,v);
        t.close();await p.refresh();p.note("已保存设置");
      },"primary").disabled=p.busy;
    }
@@ -553,12 +636,12 @@ var XiStudy=class {
    p.sync.enabled=this.oldSync;p.sync.label();p.sync.button.disabled=!p.sync.rows.length;
    p.sync.update();
    const row=p.sync.rows.find(r=>r.b.page===n);
-   if(row)p.scroll.scrollTop=row.btop;
+   if(row)p.scroll.scrollTop=row.btop-(p.readInset||0);
    p.sync.schedule();
  }
  currentPage(){
    const r=this.p.scroll.getBoundingClientRect();
-   return Number([...this.sheets.children].find(x=>x.getBoundingClientRect().bottom>r.top+40)?.dataset.page||0);
+   return Number([...this.sheets.children].find(x=>x.getBoundingClientRect().bottom>r.top+(this.p.readInset||0)+12)?.dataset.page||0);
  }
  scale(){
    if(!this.sheets)return;
@@ -631,7 +714,7 @@ var XiStudy=class {
    this.links=this.compose(this.sheets,p.sync.rows);p.paper.hidden=true;this.scale();this.updateModes();
    const page=this.sheets.querySelector('[data-page="'+n+'"]');
    if(this.oldSync)this.layoutFollow("pdf",true);
-   else if(page)p.scroll.scrollTop+=page.getBoundingClientRect().top-p.scroll.getBoundingClientRect().top;
+   else if(page)p.scroll.scrollTop+=page.getBoundingClientRect().top-p.scroll.getBoundingClientRect().top-(p.readInset||0);
    p.note("排版阅读");
  }
  async exportPDF(layout){
