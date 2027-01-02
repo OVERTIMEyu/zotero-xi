@@ -1,4 +1,4 @@
-// LitMTrans 2.1.11 owns the scene and gestures. Xi supplies in-memory page textures.
+// LitMTrans 2.2.0 owns the scene and gestures. Xi supplies in-memory page textures.
 var XiBook=class {
  constructor(study,left,right,pages,restore){
    this.study=study;this.p=study.p;this.pages=pages;this.restore=restore;

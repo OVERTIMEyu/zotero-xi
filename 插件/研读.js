@@ -588,6 +588,26 @@ var XiStudy=class {
      body.classList.add("dataBody");
      XiUI.icon(act("本篇文件",()=>t.toggle("files"),"navRow"),"files");
      XiUI.icon(act("打开目录",()=>Zotero.File.pathToFile(c.storage.documentsRoot).launch(),"navRow"),"storage");
+     if(c.scheduleStorageMigration&&c.storageLocation){
+       const migrate=act("迁移插件数据",async()=>{
+         if(migrate.disabled)return;
+         migrate.disabled=true;
+         try{
+           if(c!==currentCore())throw Error("翻译核心已切换，请重新打开数据管理。");
+           await c.scheduleStorageMigration(p.win);
+         }finally{
+           migrate.disabled=false;showLocation();
+         }
+       },"navRow");
+       const location=hint("");location.classList.add("storageLocation");
+       const showLocation=()=>{
+         const {path,pending}=c.storageLocation();
+         const label=pending?"取消迁移":"迁移插件数据";
+         migrate.textContent=label;migrate.title=label;migrate.setAttribute("aria-label",label);XiUI.icon(migrate,"storage");
+         location.textContent="当前位置 "+path+"\n"+(pending||"迁移全部文献缓存和本地模型，与 LitMTrans 共用。原始 PDF 保持不变。");
+       };
+       showLocation();
+     }else hint("迁移插件数据需要启用 LitMTrans 2.2.0 或更高版本。");
      const msg=a(body,"div","summaryBar","统计中");XiUI.icon(msg,"spinner");
      const all=await c.getStorageSummary(p.id);
      if(!body.isConnected)return;

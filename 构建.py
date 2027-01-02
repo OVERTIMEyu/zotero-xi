@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Package the two editions from a shared tree and the pinned LitMTrans 2.1.11 distribution."""
+"""Package the two editions from a shared tree and the pinned LitMTrans 2.2.0 distribution."""
 import hashlib, json, zipfile, re, subprocess, urllib.request
 from pathlib import Path
 root=Path(__file__).resolve().parent
@@ -37,15 +37,15 @@ for name,data in files.items():
 # may keep the old stylesheet at an identical resource URL until the next restart.
 styles=files.pop("reader.css").decode("utf-8-sig")
 files["bootstrap.js"]+=binary("\nvar xiReaderCSS="+json.dumps(styles,ensure_ascii=False)+";\n")
-src=root/'第三方'/'LitMTrans-2.1.11.xpi'
-expected="a3e8316b071febfe915695634f7b2d76dfab681e6cdd7e9fa873f6495fa2fb3c"
+src=root/'第三方'/'LitMTrans-2.2.0.xpi'
+expected="ab74714aef1350250739904c8d16677b31a3de1a13a5f9813481c6a100f1130a"
 def verify(data):
     if hashlib.sha256(data).hexdigest()!=expected:
-        raise ValueError("LitMTrans 2.1.11 SHA-256 校验失败，请核对上游安装包")
+        raise ValueError("LitMTrans 2.2.0 SHA-256 校验失败，请核对上游安装包")
 if src.exists():
     verify(src.read_bytes())
 else:
-    url="https://gitee.com/SRT117/LitMTrans-Zotero/releases/download/v2.1.11/litmtrans-2.1.11.xpi"
+    url="https://github.com/SRT117/LitMTrans-Zotero/releases/download/v2.2.0/litmtrans-2.2.0.xpi"
     with urllib.request.urlopen(url,timeout=90) as response:
         data=response.read()
     verify(data)
@@ -63,7 +63,7 @@ with zipfile.ZipFile(src) as z:
     if "KaTeX_Size2" not in faces:raise ValueError("Missing KaTeX display fonts")
     files["bootstrap.js"]+=binary("\nvar xiMathFonts="+json.dumps(faces)+";\n")
     pixels=source('reader-images.js')
-    files['figure.js']=binary("// Adapted from LitMTrans 2.1.11 reader-images.js (MIT, see book/LICENSE)\n"+pixels[pixels.index('  function applyThemePixels'):pixels.index('  function clearBackground')].replace('context, width, height)', 'context, width, height, theme)'))
+    files['figure.js']=binary("// Adapted from LitMTrans 2.2.0 reader-images.js (MIT, see book/LICENSE)\n"+pixels[pixels.index('  function applyThemePixels'):pixels.index('  function clearBackground')].replace('context, width, height)', 'context, width, height, theme)'))
     ui=source('workbench.xhtml')
     body=ui[ui.index('<div id="book-reader-overlay"'):ui.index('<div id="toast-region"')]
     css=source('workbench.css')
@@ -76,7 +76,7 @@ with zipfile.ZipFile(src) as z:
     files["book/init.js"]=binary("window.LitMTrans={};")
 publish(files,"依赖版")
 with zipfile.ZipFile(src) as z:
-    assert json.loads(z.read("manifest.json"))['version']=="2.1.11"
+    assert json.loads(z.read("manifest.json"))['version']=="2.2.0"
     original=z.read("bootstrap.js").decode("utf8")
     def between(a,b):return original[original.index(a):original.index(b,original.index(a))]
     scripts=re.findall(r'"([^"]+\.js)"',between('  const scripts = [','    "src/agent/contracts.js"'))
@@ -91,12 +91,14 @@ with zipfile.ZipFile(src) as z:
         if n=="src/secrets.js":
             body=body.replace(b'_findAll(origin = this.origin, realm = this.realm) {',b'_findAll(origin = this.origin, realm = this.realm) { if (parseInt(Zotero.version,10)>=11) return [];')
         if n.startswith("src/"):
-            body=binary(private(body.decode('utf8').replace("await this.migrateLegacyRoot();","/* Existing libraries are not migrated by Xi. */")))
+            body=binary(private(body.decode('utf8').replace('if (!U.getPref?.("storageParent", "")) await this.migrateLegacyRoot();', '/* Skip legacy import. Explicit migration runs before init. */')))
         files["lit/"+n]=body
     code=between("var LitMTrans;","function shutdownAgentAcquisition")+between("var Cc =","function install()")
     code+=between("async function startup(", "  const scripts = [").replace("async function startup(","async function startCore(").replace('["content", "litmtrans", ""]','["content", "xiglasscore", ""]')
     code+="  const scripts="+json.dumps(scripts)+";\n"
     code+=between('  for (const script of scripts)', '  LitMTrans.Utils.migrateLegacyPreferences')
+    # Keep upstream recovery and deferred migration before opening any cache writers.
+    code+=between("  let storage = new LitMTrans.Storage();", "  LitMTransController = LitMTrans.createController")
     code+='''  LitMTransController=LitMTrans.createController({id,version,rootURI});
   await LitMTransController.storage.init();
   return LitMTransController;
@@ -105,7 +107,7 @@ async function stopCore(){
   LitMTransController?.storage.shutdown();
 '''
     code+=between('  LitMTransController = undefined;', 'function recordAgentShutdownProbe(name')
-    files['core.js']=binary('// Adapted from LitMTrans 2.1.11 bootstrap.js. MIT, copyright 2026 SRT117. See lit/LICENSE.\n'+private(code))
+    files['core.js']=binary('// Adapted from LitMTrans 2.2.0 bootstrap.js. MIT, copyright 2026 SRT117. See lit/LICENSE.\n'+private(code))
     files['prefs.js']=z.read("prefs.js")
     files['lit/manifest.json']=z.read('manifest.json')
 meta=json.loads(files['manifest.json'])
