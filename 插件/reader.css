@@ -290,7 +290,21 @@ header .quickModes button{gap:4px;padding-inline:7px;justify-content:center}
 .cacheCard,.usage{padding:11px;overflow-wrap:anywhere;box-shadow:0 2px 5px #10203b08}
 .dataBody .navRow{padding-block:0;height:28px}
 .dataBody>*,.codexPage>*{flex:none}
-.dataBody .storageLocation{white-space:pre-line;overflow-wrap:anywhere;margin:2px 10px 8px}
+.migrationRow{display:flex;align-items:center;position:relative;gap:3px}
+.dataBody .migrationRow .navRow{width:auto;padding-right:5px}
+.drawer button.migrationInfo{width:26px;height:26px;padding:0;justify-content:center;color:var(--secondary)}
+.migrationTip{position:absolute;bottom:calc(100% + 4px);left:7px;right:7px;width:fit-content;max-width:calc(100% - 14px);white-space:pre-line;z-index:5;
+  background:var(--paper);color:var(--ink);box-shadow:var(--shadow);border-radius:var(--row-radius);
+  padding:8px 12px;font-size:12px;line-height:1.5;pointer-events:none}
+.migrationTip.below{bottom:auto;top:calc(100% + 5px)}
+.dataBody .storageLocation,.dataBody .storagePending{white-space:nowrap;margin:-6px 10px 5px}
+.storageLocation{display:flex;gap:8px;align-items:baseline}
+.storagePath,.storagePending{overflow:hidden;text-overflow:ellipsis;user-select:text}
+.storagePath{min-width:0;direction:ltr;unicode-bidi:isolate}
+.storagePreview[popover]{position:fixed;inset:auto;margin:0;width:max-content;max-width:calc(100vw - 16px);
+  white-space:nowrap;direction:ltr;overflow:hidden;pointer-events:none;padding:7px 11px;
+  font:12px/1.5 var(--ui);background:var(--paper);color:var(--ink);border:0;border-radius:10px;box-shadow:var(--shadow)}
+.storagePreview::backdrop{pointer-events:none}
 .dataBody .summaryBar{background:var(--tint)}
 .usage summary{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:500}
 .usage summary small{flex:none;color:var(--action);font-size:11px;font-variant-numeric:tabular-nums;margin-left:auto}
