@@ -474,7 +474,7 @@ var XiStudy=class {
    if(tab==="研读"){
      body.classList.add("choices");body.setAttribute("aria-label","阅读选项");
      const modes=XiUI.group(p,body,"阅读视图");
-     this.modes(modes,false);
+     modes.classList.add("menuModes");this.modes(modes,false);
      if(p.source)XiUI.slider(p,body,this.btn);
      const row=a(body,"div","tick","同句高亮");
      const gestures=XiUI.group(p,row,"双栏同句高亮");
@@ -507,7 +507,7 @@ var XiStudy=class {
      }
      p.edges.update();
      XiUI.separator(p,body);
-     for(const [tabName,label,key] of [["AI 助手","翻译引擎","engine"],["连接 Codex","连接 Codex","engine"],["设置","翻译设置","sliders"],["数据管理","数据管理","storage"],["导出 PDF","导出 PDF","export"]]){
+     for(const [tabName,label,key] of [["AI 助手","翻译引擎","translate"],["连接 Codex","连接 Codex","engine"],["设置","翻译设置","sliders"],["数据管理","数据管理","storage"],["导出 PDF","导出 PDF","export"]]){
        const b=act(label,()=>this.open(tabName),"navRow");
        XiUI.icon(b,key);
        if(tabName==="AI 助手")a(b,"small","trailing",p.provider.textContent);

@@ -10,6 +10,7 @@ var XiUI=(()=>{
    sliders:"M3 6h9m4 0h5 M3 12h3m4 0h11 M3 18h11m4 0h3 M13 4v4 M7 10v4 M15 16v4",
    storage:"M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0 M4 6v12a8 3 0 0 0 16 0V6 M4 12a8 3 0 0 0 16 0",
    export:"M12 3v12m-5-5 5 5 5-5 M4 16v4h16v-4",
+   translate:"M3 6h11M8.5 3v3M12 6Q11 14 3 17M5 9q2 5 6 7M12 21l4.5-11L21 21M14 17h5",
    engine:"M4 5h16v14H4z M7 9l3 3-3 3 M13 15h4",
    close:"M6 6l12 12M18 6 6 18", next:"M9 6l6 6-6 6",prev:"M15 6l-6 6 6 6",down:"M6 9l6 6 6-6",
    tick:"M5 12l5 5 9-10",reload:"M20 11a8 8 0 1 0-2 6 M20 4v7h-7",
@@ -165,7 +166,7 @@ var XiUI=(()=>{
      const x=Math.min(1,Math.max(0,(cx-b.left)/b.width)),y=Math.min(1,Math.max(0,(cy-b.top)/b.height));
      const style=glint.style;
      style.width=b.width+"px";style.height=b.height+"px";
-     style.borderRadius=over.matches(".chapter")?"var(--chapter-radius)":"var(--control-radius)";
+     style.borderRadius=over.matches(".chapter")?"var(--row-radius)":"var(--control-radius)";
      style.transform="translate3d("+(b.left-a.left-p.main.clientLeft)+"px,"+(b.top-a.top-p.main.clientTop)+"px,0)";
      style.setProperty("--glow-x",(x*100).toFixed(1)+"%");
      style.setProperty("--glow-y",(y*55).toFixed(1)+"%");

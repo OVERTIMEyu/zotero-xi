@@ -450,9 +450,9 @@ var ReaderTools=class {
         if(x.seq&&x.text.startsWith(x.seq)){
           p.add(words,"span","tocIndex",x.seq);
           p.add(words,"span","",x.text.slice(x.seq.length).replace(/^[.、:：\s]+/,""));
-        }else words.textContent=x.text;
+        }else p.add(words,"span","",x.text);
         if(term){
-          const node=words.lastElementChild||words,txt=node.textContent;
+          const node=words.lastElementChild,txt=node.textContent;
           const raw=query.value.trim(),pos=txt.toLowerCase().indexOf(raw.toLowerCase());
           if(pos>=0){
             node.textContent=txt.slice(0,pos);

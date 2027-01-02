@@ -40,7 +40,7 @@ section{position:relative}
 .controls{margin:0 3px 8px}
 .controls input{flex:1;min-width:0;border-radius:6px;border:1px solid var(--rule);padding:6px 8px;background:var(--soft);color:var(--ink)}
 .controls button,.fileAction{font-size:12px;color:var(--accent);background:var(--soft);flex:none}
-.chapters{overflow:auto;min-height:0;scrollbar-width:thin}
+.chapters{overflow:auto;min-height:0}
 .chapter{display:block;text-align:start;width:100%;height:auto;line-height:1.5;padding:6px 8px;white-space:normal;overflow-wrap:anywhere}
 .major{font-weight:600}
 .chapter[aria-current]{color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,var(--paper));box-shadow:inset 3px 0 var(--accent)}
@@ -325,7 +325,6 @@ section {
   --wash: color-mix(in srgb,var(--action) 11%,transparent);
   --elevation: inset 0 1px 1px var(--shine),inset 0 -1px 1px #4949490b,0 2px 4px #36363608,0 7px 18px -6px #28282833;
   --panel-radius:20px;
-  --chapter-radius:19px;
   --bar-button:28px;
   --row-radius:10px;
   --control-radius:999px;
@@ -399,12 +398,9 @@ section .drawer:is(.study,.help),section:not(.empty) .drawer:is(.study,.help) {
 section.empty .drawer.study.engineMenu {top:var(--picker-y,60px);max-height:calc(100% - var(--picker-y,60px) - 7px)}
 .empty .drawer:is(.study,.help) {--stack:68px}
 .drawer .drawerTitle {background:transparent}
-.drawer .navRow,.drawer .engine,.drawer .chapter {border-radius:10px}
-.drawer.navigation .choices {gap:2px}
-.drawer.navigation {width:min(278px,calc(100% - 12px))}
+.drawer.toc .chapter {border-radius:var(--row-radius)}
 .drawer .choices .tick .segments {min-width:148px}
 .drawer .choices .tick .segments button {padding-inline:1px}
-.drawer .choices .tick {row-gap:6px}
 .drawer .choices label.tick {margin-inline:0;padding-inline:10px;min-height:31px;cursor:pointer}
 .drawer .choices .tick input,.sync:before {box-shadow:inset 0 0 0 1px light-dark(#49494966,#dddddd80)}
 .drawer .choices .tick input:checked:before,.sync[aria-checked=true]:after {background:var(--on-action)}
@@ -540,7 +536,8 @@ section:not(.empty):has(>.web[hidden]) :where(header,footer,.tocDock) {
   box-shadow:0 0 0 1px light-dark(#15151516,#0003),0 2px 4px #1717170c,0 8px 22px -5px #17171729,inset 0 1px 2px var(--shine),inset 0 -1px 1px #46464614;
   backdrop-filter:none;background:var(--chrome-fill);
 }
-section:not(.empty):has(>.web[hidden]) header {top:8px;width:min(940px,calc(100% - 28px));height:45px}
+section:not(.empty)>:is(header,.drawer) {--bar-inset:14px}
+section:not(.empty):has(>.web[hidden]) header {top:8px;width:min(940px,calc(100% - 2 * var(--bar-inset)));height:45px}
 section:not(.empty):has(>.web[hidden]) footer {
   bottom:9px;height:41px;width:auto;max-width:456px;transform:none;right:var(--dock-inset);
   left:max(calc(50% - 228px),calc(var(--dock-inset) + var(--dock-width) + 8px));
@@ -580,7 +577,7 @@ section:not(.empty) :is(header,footer) .iconBtn,section:not(.empty) footer .stat
 section:not(.empty) header .iconBtn.attention,section:not(.empty) footer .status.error{color:var(--warning)}
 section:not(.empty) .drawer.toc {left:var(--dock-inset);right:auto}
 section:not(.empty) .drawer.files {left:auto;right:max(10px,calc(50% - 228px));width:min(564px,calc(100% - 20px))}
-section:not(.empty) .drawer:is(.study,.help) {right:max(9px,calc(50% - 470px))}
+section:not(.empty) .drawer:is(.study,.help) {right:max(var(--bar-inset),calc(50% - 470px))}
 section:not(.empty) .progress {position:absolute;bottom:0;left:0}
 section:not(.empty):has(>.lightbox)>:is(header,footer,.tocDock){visibility:hidden}
 .turnbar {flex-wrap:wrap;justify-content:center;max-width:97%;color-scheme:light;color:#252525}
@@ -598,13 +595,13 @@ section .drawer .choices .tick .segments {max-width:175px}
 .drawer .notice {color:var(--label);background:var(--wash)}
 .imageTools {border-radius:20px;color:var(--label);background:var(--chrome-fill)}
 @container(max-width:810px) {
-  section:not(.empty):has(>.web[hidden]) header {width:min(100% - 16px,940px)}
+  section:not(.empty)>:is(header,.drawer) {--bar-inset:8px}
 }
 @container(max-width:655px){
   section:not(.empty):has(>.web[hidden]) header {height:80px;padding-bottom:41px}
 }
 @container(max-width:375px){
-  section:not(.empty):has(>.web[hidden]) header {width:calc(100% - 10px)}
+  section:not(.empty)>:is(header,.drawer) {--bar-inset:5px}
   .drawer .choices .tick .segments {min-width:130px}
 }
 @media(prefers-contrast:more),(forced-colors:active) {
@@ -739,8 +736,8 @@ section .drawer.toc {
   border-radius:var(--panel-radius);border-color:light-dark(#ffffffbb,#ffffff3a);box-shadow:var(--panel-shadow)
 }
 .toc .drawerTitle {border:none;padding:13px 16px 7px}
-.toc .drawerTitle strong {font-size:18px;letter-spacing:.02em}
-.toc .drawerBody {padding:2px 10px 9px;gap:10px}
+.toc .drawerTitle strong {font-size:17px;letter-spacing:0}
+.drawer.toc .drawerBody {padding:2px 10px 10px;gap:10px}
 .toc .segments {margin-inline:5px;padding:3px;background:light-dark(#1f1f1f0e,#09090936)}
 .toc .segments button {flex:1;height:26px;font-size:13px}
 .toc .controls {margin:0 5px;padding:0 7px 0 10px;border:1px solid var(--line);border-radius:12px;gap:6px;height:36px;flex:none;background:light-dark(#ffffff85,#0b0b0b4d);color:var(--secondary)}
@@ -748,21 +745,26 @@ section .drawer.toc {
 .toc .controls input::placeholder {color:var(--secondary)}
 .toc .controls:focus-within {border-color:var(--action)}
 .toc .controls .iconBtn {width:23px;height:23px;background:transparent}
-.tocMeta {display:flex;justify-content:space-between;padding:0 12px;color:var(--secondary);font-size:12px}
+.tocMeta,.toc .chapters {scrollbar-width:thin;scrollbar-gutter:stable}
+.tocMeta {display:flex;justify-content:space-between;padding:0 14px;overflow:hidden;flex:none;color:var(--secondary);font-size:12px}
 .toc .chapters {scrollbar-color:light-dark(#4b4b4b4d,#fff5) transparent;overscroll-behavior:contain;padding:3px;border-top:1px solid var(--line);scroll-padding-block:6px}
-.drawer.toc .chapter {border-radius:var(--chapter-radius)}
+/* Keep the page column stable when the current chapter changes. */
 .toc .chapter {display:flex;gap:6px;align-items:baseline;min-height:36px;
-  padding:8px 10px 8px calc(9px + var(--level)*15px);font-size:13px;line-height:1.55}
-.toc .chapter.major {font-size:14px;margin-top:3px}
-.toc .chapter .tocWords {display:flex;gap:8px;min-width:0;align-items:baseline}
+  padding:7px 10px 7px calc(10px + var(--level)*18px);font-size:13px;line-height:1.5}
+.toc .chapter+.chapter {margin-top:3px}
+.toc .chapter:not(.major)+.major {margin-top:8px}
+.toc .chapter.major {font-size:14px}
+.toc .chapter .tocWords {display:flex;gap:6px;min-width:0;align-items:baseline}
+.toc .tocWords>span:last-child {min-width:0;text-wrap:balance}
+.toc .tocIndex {min-width:calc(12px + var(--level)*10px)}
 .tocIndex,.tocPage {font-variant-numeric:tabular-nums;color:var(--secondary);flex:none}
 .tocIndex {font-size:12px;font-weight:500}
-.tocPage {font-size:12px;margin-left:auto;min-width:22px;text-align:right;font-weight:400}
+.tocPage {font-size:12px;margin-left:auto;min-width:36px;text-align:right;font-weight:400}
 /* The lens magnifies only the paper, never the chapter title. */
 .drawer.toc .chapter[aria-current] {
   position:relative;isolation:isolate;overflow:hidden;
-  background:light-dark(#e7e7e7,#454545);font-weight:700;color:light-dark(#111,#fff);
-  border-color:light-dark(#0002,#fff4);box-shadow:0 2px 6px #0002;
+  background:light-dark(#e3e3e3,#484848);font-weight:600;color:light-dark(#111,#fff);
+  border-color:light-dark(#0002,#fff4);box-shadow:0 1px 3px #0002;
   text-shadow:0 1px 2px light-dark(#fff,#000)
 
 }
@@ -798,7 +800,7 @@ section[data-material=glass] .drawer.toc .segments button[aria-pressed=true]{
  section[data-material=glass] .drawer.toc .segments button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
 }
 .toc .chapter[aria-current] :is(.tocIndex,.tocPage){color:inherit;font-weight:600}
-.drawer.toc .chapter:not([aria-current]):enabled:hover {background:var(--tint)}
+.drawer.toc .chapter:not([aria-current]):enabled:hover {background:light-dark(#0000000a,#ffffff11)}
 @media (prefers-reduced-motion:no-preference) {
   /* The moving lens supplies its own shadow. Do not stack another hover plate under it. */
   section.liveGlass[data-material=glass] .drawer.toc .chapter:not([aria-current]):enabled:hover {background:transparent}
@@ -808,10 +810,10 @@ section[data-material=glass] .drawer.toc .segments button[aria-pressed=true]{
 @container(max-width:320px){
   .toc .chapter {padding-left:calc(6px + var(--level)*8px)}
   .toc .chapter .tocWords {gap:5px}
+  .toc .tocIndex {min-width:0}
 }
 
 .toc mark {background:light-dark(#ffe6a6,#775118);color:inherit;border-radius:3px}
-.toc .tocWords>span:last-child {text-wrap:pretty}
 .toc .chapter:focus-visible {outline-offset:-2px}
 /* Shared macOS menu geometry. The menu is a single surface, its rows are plain. */
 section :is(header,footer,.tocDock,.startActions,.turnbar,.imageTools) {border-radius:var(--control-radius)}
@@ -821,11 +823,20 @@ section :is(.drawer,.context) :is(.navRow,.engine,.strategyList button,.cacheAct
 section .drawer :is(.navRow,.engine,.strategyList button):enabled:hover,
 section .context button:enabled:hover {background:light-dark(#15151a12,#ffffff1a);color:var(--label)}
 section .drawer.navigation {width:min(292px,calc(100% - 12px))}
-section .drawer.navigation .choices {padding:8px;gap:1px}
-.drawer .choices .separator {margin:6px 9px;background:var(--line)}
-.drawer .choices .navRow {height:32px;font-weight:400}
+section .drawer.navigation .choices {padding:8px;gap:3px}
+/* Only show the second labeled mode picker when the toolbar uses icons alone. */
+@container (width <= 655px) or (width > 745px) {
+  section:not(.empty) .choices>.menuModes {display:none}
+}
+.drawer .choices>.segments {margin:6px 10px 4px}
+.drawer .choices .tick {margin:0 10px;min-height:33px;row-gap:6px}
+.drawer .choices .sizeControl {margin:3px 7px 2px}
+.drawer .choices .sizeControl input {min-width:0}
+.drawer .choices .miniTools button {flex:1}
+.drawer .choices .separator {margin:6px 10px;background:var(--line)}
+.drawer .choices .navRow {height:32px;font-weight:500;padding-inline:9px}
 .drawer .choices .navRow .nextGlyph {color:var(--secondary)}
-.drawer .choices .materialStyle {margin:0 9px 6px;padding:3px}
+.drawer .choices .materialStyle {margin:0 10px 4px;padding:3px}
 .drawer .choices .materialStyle button {font-size:12px;height:25px}
 .drawer .choices .materialStyle button[aria-pressed=false] {color:var(--secondary)}
 section .drawer :is(.segments,.sizes) {border-color:transparent}
