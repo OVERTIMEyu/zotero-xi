@@ -114,6 +114,15 @@ test("快速跨控件只绘制最后的目标，高光不覆盖开关说明文�
   paint();
   assert.equal(glint.style.transform,"translate3d(16px,161px,0)");
   assert.equal(glint.style.height,"17px");assert.ok(glint.classList.has("lit"));
+  const chapter=control("button",210);
+  chapter.matches=query=>query===".chapter";
+  panel.win.getComputedStyle=el=>({borderTopLeftRadius:el.radius});
+  for(const [height,radius] of [[36,"12px"],[55,"14px"],[36,"12px"]]){
+    chapter.radius=radius;
+    chapter.getBoundingClientRect=()=>({left:23,top:210,width:340,height});
+    hover(chapter);paint();
+    assert.equal(glint.style.borderRadius,radius);
+  }
   for(const target of [label,toggle,sync]){
     hover(file);hover(target);
     assert.equal(paint,null);assert.ok(!glint.classList.has("lit"));

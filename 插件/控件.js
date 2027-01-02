@@ -165,8 +165,10 @@ var XiUI=(()=>{
      const a=p.main.getBoundingClientRect(),b=over.getBoundingClientRect();
      const x=Math.min(1,Math.max(0,(cx-b.left)/b.width)),y=Math.min(1,Math.max(0,(cy-b.top)/b.height));
      const style=glint.style;
+     if(last!==over||style.height!==b.height+"px"){
+       style.borderRadius=over.matches(".chapter")?p.win.getComputedStyle(over).borderTopLeftRadius:"var(--control-radius)";
+     }
      style.width=b.width+"px";style.height=b.height+"px";
-     style.borderRadius=over.matches(".chapter")?"var(--row-radius)":"var(--control-radius)";
      style.transform="translate3d("+(b.left-a.left-p.main.clientLeft)+"px,"+(b.top-a.top-p.main.clientTop)+"px,0)";
      style.setProperty("--glow-x",(x*100).toFixed(1)+"%");
      style.setProperty("--glow-y",(y*55).toFixed(1)+"%");

@@ -422,7 +422,15 @@ var ReaderTools=class {
         list.scrollTop+=current.button.getBoundingClientRect().top-list.getBoundingClientRect().top-list.clientHeight*.32;
       if(changed||reveal)lens();
     };
+    // Use the rendered title, so search marks, font changes and narrow panels all reflow correctly.
+    const titles=new p.win.ResizeObserver(entries=>{
+      for(const {target,contentRect} of entries){
+        const line=parseFloat(p.win.getComputedStyle(target).lineHeight);
+        target.closest(".chapter")?.classList.toggle("multiline",contentRect.height>line*1.5);
+      }
+    });
     const render=()=>{
+      titles.disconnect();
       const chapters=this.all?this.entries:this.clean;
       for(const b of scope.children)b.setAttribute("aria-pressed",String(b.dataset.scope===mode));
       const term=normal(query.value);clear.hidden=!query.value;
@@ -460,6 +468,7 @@ var ReaderTools=class {
             node.append(txt.slice(pos+raw.length));
           }
         }
+        titles.observe(words.lastElementChild);
         p.add(b,"span","tocPage",label);
         count++;
       }
@@ -487,7 +496,7 @@ var ReaderTools=class {
     p.scroll.addEventListener("scroll",scroll);
     this.tocCleanup=()=>{
       this.tocMaterial=null;
-      resize.disconnect();
+      titles.disconnect();resize.disconnect();
       this.drawer.removeEventListener("animationend",lens);
       list.removeEventListener("scroll",lens);
       p.scroll.removeEventListener("scroll",scroll);

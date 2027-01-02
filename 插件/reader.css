@@ -398,7 +398,6 @@ section .drawer:is(.study,.help),section:not(.empty) .drawer:is(.study,.help) {
 section.empty .drawer.study.engineMenu {top:var(--picker-y,60px);max-height:calc(100% - var(--picker-y,60px) - 7px)}
 .empty .drawer:is(.study,.help) {--stack:68px}
 .drawer .drawerTitle {background:transparent}
-.drawer.toc .chapter {border-radius:var(--row-radius)}
 .drawer .choices .tick .segments {min-width:148px}
 .drawer .choices .tick .segments button {padding-inline:1px}
 .drawer .choices label.tick {margin-inline:0;padding-inline:10px;min-height:31px;cursor:pointer}
@@ -748,6 +747,8 @@ section .drawer.toc {
 .tocMeta,.toc .chapters {scrollbar-width:thin;scrollbar-gutter:stable}
 .tocMeta {display:flex;justify-content:space-between;padding:0 14px;overflow:hidden;flex:none;color:var(--secondary);font-size:12px}
 .toc .chapters {scrollbar-color:light-dark(#4b4b4b4d,#fff5) transparent;overscroll-behavior:contain;padding:3px;border-top:1px solid var(--line);scroll-padding-block:6px}
+.drawer.toc .chapter {border-radius:12px}
+.drawer.toc .chapter.multiline {border-radius:14px}
 /* Keep the page column stable when the current chapter changes. */
 .toc .chapter {display:flex;gap:6px;align-items:baseline;min-height:36px;
   padding:7px 10px 7px calc(10px + var(--level)*18px);font-size:13px;line-height:1.5}
