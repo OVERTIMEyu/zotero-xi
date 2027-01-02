@@ -387,7 +387,7 @@ var ReaderTools=class {
     // source automatically; move the lens when the list itself scrolls.
     const lens=()=>{
       const button=current?.button;
-      if(!button?.isConnected||!p.main.classList.contains("liveGlass"))return;
+      if(!button?.isConnected||p.main.dataset.material!=="glass"||!p.main.classList.contains("liveGlass"))return;
       const view=p.scroll.getBoundingClientRect(),r=button.getBoundingClientRect();
       button.style.setProperty("--lens",(view.left-r.left-1)+"px "+(view.top-r.top-1)+"px");
     };
@@ -396,7 +396,7 @@ var ReaderTools=class {
       resize.disconnect();
       this.drawer.removeEventListener("animationend",lens);
       list.removeEventListener("scroll",lens);
-      if(!p.main.classList.contains("liveGlass"))return;
+      if(p.main.dataset.material!=="glass"||!p.main.classList.contains("liveGlass"))return;
       resize.observe(list);resize.observe(p.scroll);
       list.addEventListener("scroll",lens,{passive:true});
       this.drawer.addEventListener("animationend",lens);

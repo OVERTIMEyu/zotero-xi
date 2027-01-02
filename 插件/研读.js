@@ -490,13 +490,20 @@ var XiStudy=class {
      native.checked=p.sync.nativeEnabled;
      native.onchange=()=>{p.sync.nativeEnabled=native.checked;};
      const material=a(body,"label","tick advancedMaterial","高级材质");
-     material.title="开启无色玻璃与指针高光，关闭后使用纯色卡片。专注阅读会记住上次选择。";
+     material.title="开启后可选择液态玻璃或简单模糊，关闭后使用浅灰色卡。";
      const toggle=a(material,"input");toggle.type="checkbox";toggle.setAttribute("role","switch");
-     toggle.checked=XiUI.advanced();
-     toggle.onchange=()=>{
-       Zotero.Prefs.set("yidu.testing.advancedMaterial",toggle.checked);
+     const apply=(key,value)=>{
+       Zotero.Prefs.set("yidu.testing."+key,value);
        for(const panel of panels.values())panel.edges?.update();
      };
+     toggle.onchange=()=>apply("advancedMaterial",toggle.checked);
+     const styles=XiUI.group(p,body,"高级材质样式");
+     styles.classList.add("materialStyle");
+     for(const [value,name,title] of [["glass","液态玻璃","背景模糊，控件随指针高光回弹"],["blur","简单模糊","只模糊背景，关闭指针玻璃动效"]]){
+       const b=this.btn(styles,name,title,()=>apply("materialStyle",value));
+       b.dataset.style=value;
+     }
+     p.edges.update();
      XiUI.separator(p,body);
      for(const [tabName,label,key] of [["AI 助手","翻译引擎","engine"],["连接 Codex","连接 Codex","engine"],["设置","翻译设置","sliders"],["数据管理","数据管理","storage"],["导出 PDF","导出 PDF","export"]]){
        const b=act(label,()=>this.open(tabName),"navRow");

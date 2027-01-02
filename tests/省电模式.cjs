@@ -23,15 +23,15 @@ function setup(){
     matchMedia(q){if(!media.has(q))media.set(q,element());return media.get(q);}
   });
   const panel={win,main:element(),views:element(),bar:element(),bottom:element(),scroll:element(),
-    tools:{toc:element(),drawer:element()},add(){const node=element();lights.add(node);return node;},
+    tools:{toc:element(),drawer:element()},add(parent){const node=element();if(parent===this.main)lights.add(node);else node.animate=()=>({cancel(){}});return node;},
     doc:{mozSetImageElement(id,source){if(source)sources.set(id,source);else sources.delete(id);}}};
   const edges=env.XiUI.edges(panel);
-  function check(live){
+  function check(live,pointer=live){
     assert.equal(sources.size,+live);
-    assert.equal(lights.size,+live);
+    assert.equal(lights.size,+pointer);
     assert.equal(observers.size,live?2:1);
-    assert.equal(panel.main.events.get("pointermove")?.size||0,+live);
-    assert.equal(win.events.get("blur")?.size||0,+live);
+    assert.equal(panel.main.events.get("pointermove")?.size||0,+pointer);
+    assert.equal(win.events.get("blur")?.size||0,+pointer);
     for(const el of [panel.bar,panel.bottom,panel.tools.toc,panel.tools.drawer])assert.equal(el.style.has("--xi-source"),live);
   }
   return {prefs,panel,edges,media,check,observers,sources,lights};
@@ -45,6 +45,26 @@ test("高级材质默认关闭，反复切换和关闭面板都释放玻璃资�
   }
   prefs.set("yidu.testing.advancedMaterial",true);edges.update();edges.disconnect();
   assert.equal(observers.size+sources.size+lights.size,0);
+});
+
+test("简单模糊只共享背景，回切玻璃恢复指针动效，关掉后记住材质",()=>{
+  const {prefs,panel,edges,media,check,sources}=setup();
+  prefs.set("yidu.testing.advancedMaterial",true);edges.update();check(true);
+  const id=[...sources.keys()][0];
+  for(let i=0;i<5;i++){
+    prefs.set("yidu.testing.materialStyle","blur");edges.update();check(true,false);
+    assert.equal(panel.main.dataset.material,"blur");
+    prefs.set("yidu.testing.materialStyle","glass");edges.update();check(true);
+    assert.ok(sources.has(id));
+  }
+  prefs.set("yidu.testing.materialStyle","blur");
+  prefs.set("yidu.testing.advancedMaterial",false);edges.update();check(false);
+  prefs.set("yidu.testing.advancedMaterial",true);edges.update();check(true,false);
+  const mq=media.get("(prefers-reduced-transparency:reduce)");
+  mq.matches=true;for(const f of mq.events.get("change"))f();check(true,false);
+  prefs.delete("yidu.testing.advancedMaterial");prefs.set("yidu.testing.powerSave",false);
+  edges.update();check(false);
+  edges.disconnect();assert.equal(mq.events.get("change").size,0);
 });
 
 test("快速跨控件只绘制最后的目标，高光不覆盖开关说明文字",()=>{

@@ -66,6 +66,9 @@ var XiUI=(()=>{
    const old=Zotero.Prefs.get("yidu.material");
    return old!=="solid"&&(old!=="auto"||Zotero.getMainWindow().matchMedia("(prefers-reduced-transparency:no-preference)").matches);
  }
+ function materialStyle(){
+   return Zotero.Prefs.get("yidu.testing.materialStyle")==="blur"?"blur":"glass";
+ }
  function edges(p){
    p.views.classList.add("viewSwitch");
    Object.defineProperty(p,"readInset",{get:()=>p.webOpen?0:p.bar.offsetHeight+10});
@@ -77,48 +80,84 @@ var XiUI=(()=>{
    });
    observer.observe(p.bar);observer.observe(p.bottom);
    const contrast=p.win.matchMedia("(prefers-contrast:more),(forced-colors:active)");
-   let effect,book;
+   const opaque=p.win.matchMedia("(prefers-reduced-transparency:reduce)");
+   let effect,lens,book;
    function update(){
-     const on=advanced(),live=on&&!contrast.matches;
-     p.main.dataset.material=live?"glass":"card";
-     if(live&&!effect){
-       effect=glass(p);
-       if(book)effect?.book(book);
+     const on=advanced(),style=materialStyle();
+     // The in-app switch is an explicit override. Windows can disable transparency
+     // even without high contrast (including while on battery).
+     const explicit=Zotero.Prefs.get("yidu.testing.advancedMaterial")===true;
+     const mode=on&&!contrast.matches&&(explicit||!opaque.matches)?style:"card";
+     p.main.dataset.material=mode;
+     if(mode!=="card"&&!effect)effect=frost(p);
+     if(mode==="glass"&&effect&&!lens){
+       lens=pointerLens(p);
+       if(book)lens.book(book);
      }
-     if(!live&&effect){effect.disconnect();effect=null;}
+     if(mode!=="glass"&&lens){lens.disconnect();lens=null;}
+     if(mode==="card"&&effect){effect.disconnect();effect=null;}
      p.tools.tocMaterial?.();
      const toggle=p.tools.drawer.querySelector(".advancedMaterial input");
      if(toggle)toggle.checked=on;
-   }
-   contrast.addEventListener("change",update);
-   update();
-   return {update,hide:()=>effect?.hide(),book(frame){book=frame;effect?.book(frame);},disconnect(){
-     contrast.removeEventListener("change",update);
-     observer.disconnect();effect?.disconnect();book=null;
-   }};
- }
- // Only live glass registers the scrollport as a Gecko image source.
- function glass(p){
-   const id="xiScroll"+Zotero.Utilities.generateObjectKey();
-   const bars=[p.bar,p.bottom,p.tools.toc,p.tools.drawer];
-
-   const less=p.win.matchMedia("(prefers-reduced-motion:reduce)");
-   try{
-     if(p.win.CSS.supports("background-image","-moz-element(#"+id+")")&&p.doc.mozSetImageElement){
-       p.doc.mozSetImageElement(id,p.scroll);
-       p.main.classList.add("liveGlass");
-       for(const bar of bars)bar.style.setProperty("--xi-source","-moz-element(#"+id+")");
+     const group=p.tools.drawer.querySelector(".materialStyle");
+     if(group){
+       group.hidden=!on;
+       for(const b of group.children){
+         b.setAttribute("aria-pressed",String(style===b.dataset.style));
+         b.disabled=mode==="card";
+       }
+       group.title=mode==="card"?"系统已开启高对比度或减少透明度，暂时使用色卡":"";
      }
-   }catch(e){Zotero.logError(e);}
-   if(!p.main.classList.contains("liveGlass"))return;
+   }
+   for(const mq of [contrast,opaque])mq.addEventListener("change",update);
+   update();
+   return {update,hide:()=>lens?.hide(),book(frame){book=frame;lens?.book(frame);},disconnect(){
+     for(const mq of [contrast,opaque])mq.removeEventListener("change",update);
+     observer.disconnect();lens?.disconnect();effect?.disconnect();book=null;
+   }};
+   // The two translucent finishes share a single Gecko source. Plain blur has no pointer listeners.
+   function frost(p){
+     const id="xiScroll"+Zotero.Utilities.generateObjectKey();
+     const bars=[p.bar,p.bottom,p.tools.toc,p.tools.drawer];
+     if(!p.win.CSS.supports("background-image","-moz-element(#"+id+")")||!p.doc.mozSetImageElement)return;
+     try{p.doc.mozSetImageElement(id,p.scroll);}catch(e){Zotero.logError(e);return;}
+     p.main.classList.add("liveGlass");
+     for(const bar of bars)bar.style.setProperty("--xi-source","-moz-element(#"+id+")");
+     const size=()=>{
+       lens?.resize();
+       const viewport=p.scroll.getBoundingClientRect();
+       if(!viewport.width||!viewport.height)return;
+       for(const bar of bars){
+         const r=bar.getBoundingClientRect();
+         if(!r.width||!r.height)continue;
+         bar.style.setProperty("--xi-origin",(viewport.left-r.left-1)+"px "+(viewport.top-r.top-1)+"px");
+       }
+     };
+     const observer=new p.win.ResizeObserver(size);
+     for(const node of [p.scroll,...bars])observer.observe(node);
+     p.tools.drawer.addEventListener("animationend",size);
+     return {disconnect(){
+       p.tools.drawer.removeEventListener("animationend",size);
+       observer.disconnect();
+       p.main.classList.remove("liveGlass");
+       for(const node of bars){
+         node.style.removeProperty("--xi-source");node.style.removeProperty("--xi-origin");
+       }
+       p.doc.mozSetImageElement(id,null);
+     }};
+   }
+ }
+ function pointerLens(p){
+   const less=p.win.matchMedia("(prefers-reduced-motion:reduce)");
    // A single pointer-transparent lens covers all controls, including rebuilt menus.
    const glint=p.add(p.main,"span","xiGlint");
    glint.setAttribute("aria-hidden","true");
-   let ticket=0,over,frame,cx,cy;
+   const rim=p.add(glint,"span","xiRim");
+   let ticket=0,over,frame,cx,cy,last,spring;
    const hide=()=>{
      if(ticket)p.win.cancelAnimationFrame(ticket);
      ticket=0;
-     over=null;glint.classList.remove("lit");
+     last=over=null;glint.classList.remove("lit");
    };
    const paint=()=>{
      ticket=0;
@@ -132,6 +171,15 @@ var XiUI=(()=>{
      style.transform="translate3d("+(b.left+(offset?.left||0)-a.left-p.main.clientLeft)+"px,"+(b.top+(offset?.top||0)-a.top-p.main.clientTop)+"px,0)";
      style.setProperty("--glow-x",(x*100).toFixed(1)+"%");
      style.setProperty("--glow-y",(y*55).toFixed(1)+"%");
+     // Bounce the reflection in place. The hit box never travels between rows.
+     if(last!==over){
+       spring?.cancel();
+       spring=rim.animate([
+         {transform:"scale(.92,1.04)"},{transform:"scale(1.075,.94)",offset:.33},
+         {transform:"scale(.982,1.022)",offset:.65},{transform:"scale(1)"}
+       ],{duration:290,easing:"ease-out"});
+       last=over;
+     }
      glint.classList.add("lit");
    };
    function move(e){
@@ -147,15 +195,20 @@ var XiUI=(()=>{
      }
      // Keep the lens on the control itself, never the surrounding settings row.
      const b=e.target.closest?.("button,input[role=switch],input[type=checkbox]");
-     if(!b||b.disabled||b.matches(":disabled,[aria-disabled=true]"))return hide();
+     if(!b||b.disabled||b.matches(":disabled,[aria-disabled=true],.navRow,.engine,.strategyList button,.context button"))return hide();
      if(!b.closest("header,footer,.tocDock,.drawer,.context,.startActions,.turnbar,.imageTools")&&
         !(frame&&b.ownerDocument===frame.contentDocument))return hide();
      over=b;move(e);
    }
+   function scroll(e){
+     // A PDF reflow behind a stationary toolbar must not cancel its pending highlight.
+     if(over&&e.target.contains?.(over))hide();
+   }
    function listen(root,add){
      const method=add?"addEventListener":"removeEventListener";
      root[method]("pointermove",enter,true);
-     for(const event of ["pointercancel","click","focusout","scroll"])root[method](event,hide,true);
+     root[method]("scroll",scroll,true);
+     for(const event of ["pointercancel","click","focusout"])root[method](event,hide,true);
      root[method]("pointerleave",hide);
    }
    function book(next){
@@ -167,32 +220,10 @@ var XiUI=(()=>{
    listen(p.main,true);
    less.addEventListener("change",hide);
    p.win.addEventListener("blur",hide);
-   const size=()=>{
-     // A closing drawer can resize between pointermove and the next frame.
-     // Keep pending work: paint() measures the new target after layout.
-     if(!ticket)hide();
-     const viewport=p.scroll.getBoundingClientRect();
-     if(!viewport.width||!viewport.height)return;
-     for(const bar of bars){
-       const r=bar.getBoundingClientRect();
-       if(!r.width||!r.height)continue;
-       // Align to the scrollport from the padding edge inside the 1px border.
-       bar.style.setProperty("--xi-origin",(viewport.left-r.left-1)+"px "+(viewport.top-r.top-1)+"px");
-     }
-   };
-   const observer=new p.win.ResizeObserver(size);
-   for(const node of [p.scroll,...bars])observer.observe(node);
-   p.tools.drawer.addEventListener("animationend",size);
-   return {book,hide,disconnect(){
+   return {book,hide,resize(){if(!ticket)hide();},disconnect(){
      book(null);listen(p.main,false);less.removeEventListener("change",hide);
-     p.tools.drawer.removeEventListener("animationend",size);
-     hide();p.win.removeEventListener("blur",hide);
-     observer.disconnect();
-     glint.remove();p.main.classList.remove("liveGlass");
-     for(const node of bars){
-       node.style.removeProperty("--xi-source");node.style.removeProperty("--xi-origin");
-     }
-     p.doc.mozSetImageElement(id,null);
+     spring?.cancel();p.win.removeEventListener("blur",hide);
+     glint.remove();
    }};
  }
 
