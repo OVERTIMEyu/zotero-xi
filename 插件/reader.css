@@ -79,8 +79,14 @@ section{position:relative}
 .sheet .block img{display:block;width:auto;height:auto;max-width:100%;margin:0 auto}
 .sheet .block .katex{font-size:.9em}.sheet .block .katex-display{white-space:normal;overflow-wrap:anywhere}
 
-.booking>:not(.book,.xiGlint){display:none!important}
-.book{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 32%,#fff5df36,#6542201c),url("chrome://xireader/content/oak.jpg") center/cover #dfc5a4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;overflow:hidden;outline:none}
+.handle:has(+.booking),.booking>:not(.book){display:none!important}
+/* Focus has its own paper and controls, even when the PDF is inverted. */
+section.booking {
+  color-scheme:light;--paper:#fff;--ink:#252525;--picture:none;--muted:#595959;
+  --edge:#0002;--rule:#0002;--shadow:0 4px 18px #0002;
+}
+.volume .sheet .block img[style*="--themed-image"] {content:normal}
+.book{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 32%,#fff5df36,#6542201c),url("chrome://xiglassreader/content/oak.jpg") center/cover #dfc5a4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;overflow:hidden;outline:none}
 .spread{display:flex;align-items:center;gap:1px;perspective:1800px}
 .volume{position:relative;isolation:isolate;overflow:hidden;width:800px;flex:none;box-shadow:0 1px #deceb3,0 2px #faf1dc,0 3px #c3aa85,0 5px 9px #341a0738,0 17px 40px #341a072b}
 .volume .sheet{color-scheme:light;background:#fff7e3;color:#392f22;margin:0;position:relative}
@@ -89,7 +95,7 @@ section{position:relative}
 .volume .sheet.leaving{position:absolute;inset:0 auto auto 0;z-index:1;pointer-events:none;user-select:none}
 .pageLight{position:absolute;inset:0 0 0 -50%;width:100%;z-index:2;pointer-events:none;background:linear-gradient(90deg,transparent 36%,#8053240d 45%,#fff5ce80 49.7%,#fffdf2d9 49.94%,#4825044d 50%,#48250414 53%,transparent 63%)}
 .pageLight.reverse{background:linear-gradient(270deg,transparent 36%,#8053240d 45%,#fff5ce80 49.7%,#fffdf2d9 49.94%,#4825044d 50%,#48250414 53%,transparent 63%)}
-.turnbar{display:flex;gap:5px;align-items:center;background:light-dark(#fffaeff5,#342d26f2);backdrop-filter:blur(12px);padding:5px 12px;box-shadow:var(--shadow);border:1px solid var(--rim);border-radius:26px}
+.turnbar{display:flex;gap:5px;align-items:center;background:#faf9f6;padding:5px 12px;box-shadow:var(--shadow);border:1px solid var(--rim);border-radius:26px}
 .turnbar span{min-width:54px;text-align:center;font-variant-numeric:tabular-nums}
 .paperMark{position:absolute;background:rgba(25,102,210,.16);pointer-events:none;border-radius:3px}
 /* Reading surfaces and the shared compact control scale */
@@ -846,17 +852,19 @@ section.liveGlass[data-material=glass] footer .sync:enabled:hover::after {
 section .drawer .sizeControl input::-moz-range-thumb {border:none;background:#fff;box-shadow:0 1px 4px #0004}
 section:not(.empty):has(>.web[hidden]) :is(header,footer,.tocDock) {box-shadow:var(--panel-shadow)}
 section:not(.empty):has(>.web[hidden]) :is(footer,.tocDock) {border-radius:var(--control-radius)}
-section[data-material=blur] :is(header,footer,.drawer,.tocDock,.context,.startActions,.turnbar) {
+section[data-material=blur] :is(header,footer,.drawer,.tocDock,.context,.startActions) {
   border-color:light-dark(#ffffffce,#ffffff30);
-  box-shadow:0 0 0 1px light-dark(#16192616,#0004),0 3px 8px #10132012,0 12px 28px -9px #10132040;
+  box-shadow:0 0 0 1px light-dark(#17171716,#0004),0 3px 8px #11111112,0 12px 28px -9px #11111140;
 }
 section.liveGlass[data-material=blur]:not(.empty):has(>.web[hidden]) :is(header,footer,.drawer,.tocDock)::after {
-  background:light-dark(#e8e9efe0,#292a30e6);box-shadow:inset 0 1px var(--shine)
+  background:light-dark(#f3f3f3cc,#282828d6);box-shadow:inset 0 1px var(--shine)
 }
 section.liveGlass[data-material=blur]:not(.empty):has(>.web[hidden]) :is(header,footer,.drawer,.tocDock)::before {
-  filter:blur(8px)
+  filter:grayscale(1) blur(8px)
 }
 section .drawer.toc .chapter[aria-current] {border-color:transparent}
+section[data-material=blur] .drawer.toc {color:var(--label)}
+section[data-material=blur] .toc mark {background:light-dark(#d0d0d0,#626262);font-weight:700}
 section[data-material=blur] .drawer.toc .chapter[aria-current] {box-shadow:none;text-shadow:none}
 
 /* Static cards keep the same hit targets and scroll insets in both modes. */
@@ -870,12 +878,12 @@ section[data-material=card] {
 section.empty[data-material=card] {background:light-dark(#f6f6f7,#191919)}
 section[data-material=card]::before,section[data-material=card]::after,
 section[data-material=card] .flipTop,section[data-material=card] .english::after {display:none}
-section[data-material=card] :is(header,footer,.tocDock,.drawer,.context,.startActions,.turnbar) {
+section[data-material=card] :is(header,footer,.tocDock,.drawer,.context,.startActions) {
   background:var(--card)!important;border:1px solid var(--card-line)!important;
   backdrop-filter:none!important;box-shadow:var(--panel-shadow)!important
 }
 section[data-material=card] :is(.drawer,.context) {border-radius:var(--panel-radius)}
-section[data-material=card] :is(header,footer,.tocDock,.drawer,.context,.startActions,.turnbar,.greeting) * {
+section[data-material=card] :is(header,footer,.tocDock,.drawer,.context,.startActions,.greeting) * {
   box-shadow:none!important;text-shadow:none!important;background-image:none!important
 }
 section[data-material=card] :is(.segments,.sizes) {background:var(--tray)!important}
@@ -899,6 +907,4 @@ section[data-material=card] *,section[data-material=card] *::before,section[data
 section.empty[data-material=card]:not(.working) .startActions button.primary:enabled {
   background:var(--action);color:var(--on-action)
 }
-section[data-material=card] .book {background:light-dark(#e7e7e7,#191919)}
-section[data-material=card] .volume .sheet::after {display:none}
 section[data-material=card] .imageTools {background:var(--card);border:1px solid var(--card-line)}

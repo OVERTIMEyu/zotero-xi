@@ -47,6 +47,23 @@ test("高级材质默认关闭，反复切换和关闭面板都释放玻璃资�
   assert.equal(observers.size+sources.size+lights.size,0);
 });
 
+test("专注阅读独立于主界面材质，退出时恢复所选效果",()=>{
+  const {prefs,panel,edges,check}=setup();
+  for(const style of ["glass","blur","card"]){
+    prefs.set("yidu.testing.advancedMaterial",style!=="card");
+    prefs.set("yidu.testing.materialStyle",style);
+    edges.update();check(style!=="card",style==="glass");
+    panel.main.classList.add("booking");
+    edges.update();check(false);
+    assert.equal(panel.main.dataset.material,"focus");
+    assert.equal(prefs.get("yidu.testing.materialStyle"),style);
+    panel.main.classList.remove("booking");
+    edges.update();check(style!=="card",style==="glass");
+    assert.equal(panel.main.dataset.material,style);
+  }
+  edges.disconnect();
+});
+
 test("简单模糊只共享背景，回切玻璃恢复指针动效，关掉后记住材质",()=>{
   const {prefs,panel,edges,media,check,sources}=setup();
   prefs.set("yidu.testing.advancedMaterial",true);edges.update();check(true);

@@ -865,7 +865,7 @@ class Link {
     const fg=t?.foreground||(fallback?"#eeeeee":"#121212");
     const stamp=[bg,fg,t?.invertImages].join("|");
     if(this.stamp===stamp)return;
-    this.stamp=stamp;this.p.study?.scene?.reader?.applyTheme({background:bg});
+    this.stamp=stamp;
     const style=this.p.host.style;
     style.setProperty("--paper",bg);style.setProperty("--ink",fg);
     style.setProperty("--picture",t?.invertImages?"invert(1) hue-rotate(180deg)":"none");

@@ -81,21 +81,20 @@ var XiUI=(()=>{
    observer.observe(p.bar);observer.observe(p.bottom);
    const contrast=p.win.matchMedia("(prefers-contrast:more),(forced-colors:active)");
    const opaque=p.win.matchMedia("(prefers-reduced-transparency:reduce)");
-   let effect,lens,book;
+   let effect,lens;
    function update(){
      const on=advanced(),style=materialStyle();
      // The in-app switch is an explicit override. Windows can disable transparency
      // even without high contrast (including while on battery).
      const explicit=Zotero.Prefs.get("yidu.testing.advancedMaterial")===true;
-     const mode=on&&!contrast.matches&&(explicit||!opaque.matches)?style:"card";
+     const mode=p.main.classList.contains("booking")?"focus":
+       on&&!contrast.matches&&(explicit||!opaque.matches)?style:"card";
      p.main.dataset.material=mode;
-     if(mode!=="card"&&!effect)effect=frost(p);
-     if(mode==="glass"&&effect&&!lens){
-       lens=pointerLens(p);
-       if(book)lens.book(book);
-     }
+     const frosted=mode==="glass"||mode==="blur";
+     if(frosted&&!effect)effect=frost(p);
+     if(mode==="glass"&&effect&&!lens)lens=pointerLens(p);
      if(mode!=="glass"&&lens){lens.disconnect();lens=null;}
-     if(mode==="card"&&effect){effect.disconnect();effect=null;}
+     if(!frosted&&effect){effect.disconnect();effect=null;}
      p.tools.tocMaterial?.();
      const toggle=p.tools.drawer.querySelector(".advancedMaterial input");
      if(toggle)toggle.checked=on;
@@ -111,9 +110,9 @@ var XiUI=(()=>{
    }
    for(const mq of [contrast,opaque])mq.addEventListener("change",update);
    update();
-   return {update,hide:()=>lens?.hide(),book(frame){book=frame;lens?.book(frame);},disconnect(){
+   return {update,hide:()=>lens?.hide(),disconnect(){
      for(const mq of [contrast,opaque])mq.removeEventListener("change",update);
-     observer.disconnect();lens?.disconnect();effect?.disconnect();book=null;
+     observer.disconnect();lens?.disconnect();effect?.disconnect();
    }};
    // The two translucent finishes share a single Gecko source. Plain blur has no pointer listeners.
    function frost(p){
@@ -153,7 +152,7 @@ var XiUI=(()=>{
    const glint=p.add(p.main,"span","xiGlint");
    glint.setAttribute("aria-hidden","true");
    const rim=p.add(glint,"span","xiRim");
-   let ticket=0,over,frame,cx,cy,last,spring;
+   let ticket=0,over,cx,cy,last,spring;
    const hide=()=>{
      if(ticket)p.win.cancelAnimationFrame(ticket);
      ticket=0;
@@ -163,12 +162,11 @@ var XiUI=(()=>{
      ticket=0;
      if(!over?.isConnected||over.disabled||!over.clientWidth||less.matches)return hide();
      const a=p.main.getBoundingClientRect(),b=over.getBoundingClientRect();
-     const offset=over.ownerDocument===p.doc?null:frame?.getBoundingClientRect();
      const x=Math.min(1,Math.max(0,(cx-b.left)/b.width)),y=Math.min(1,Math.max(0,(cy-b.top)/b.height));
      const style=glint.style;
      style.width=b.width+"px";style.height=b.height+"px";
      style.borderRadius=over.matches(".chapter")?"var(--chapter-radius)":"var(--control-radius)";
-     style.transform="translate3d("+(b.left+(offset?.left||0)-a.left-p.main.clientLeft)+"px,"+(b.top+(offset?.top||0)-a.top-p.main.clientTop)+"px,0)";
+     style.transform="translate3d("+(b.left-a.left-p.main.clientLeft)+"px,"+(b.top-a.top-p.main.clientTop)+"px,0)";
      style.setProperty("--glow-x",(x*100).toFixed(1)+"%");
      style.setProperty("--glow-y",(y*55).toFixed(1)+"%");
      // Bounce the reflection in place. The hit box never travels between rows.
@@ -196,8 +194,7 @@ var XiUI=(()=>{
      // Keep the lens on the control itself, never the surrounding settings row.
      const b=e.target.closest?.("button");
      if(!b||b.disabled||b.matches(":disabled,[aria-disabled=true],[role=switch],.navRow,.engine,.strategyList button,.context button"))return hide();
-     if(!b.closest("header,footer,.tocDock,.drawer,.context,.startActions,.turnbar,.imageTools")&&
-        !(frame&&b.ownerDocument===frame.contentDocument))return hide();
+     if(!b.closest("header,footer,.tocDock,.drawer,.context,.startActions,.imageTools"))return hide();
      over=b;move(e);
    }
    function scroll(e){
@@ -211,17 +208,11 @@ var XiUI=(()=>{
      for(const event of ["pointercancel","click","focusout"])root[method](event,hide,true);
      root[method]("pointerleave",hide);
    }
-   function book(next){
-     hide();
-     if(frame?.contentDocument)listen(frame.contentDocument,false);
-     frame=next;
-     if(frame?.contentDocument)listen(frame.contentDocument,true);
-   }
    listen(p.main,true);
    less.addEventListener("change",hide);
    p.win.addEventListener("blur",hide);
-   return {book,hide,resize(){if(!ticket)hide();},disconnect(){
-     book(null);listen(p.main,false);less.removeEventListener("change",hide);
+   return {hide,resize(){if(!ticket)hide();},disconnect(){
+     hide();listen(p.main,false);less.removeEventListener("change",hide);
      spring?.cancel();p.win.removeEventListener("blur",hide);
      glint.remove();
    }};

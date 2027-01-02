@@ -136,7 +136,7 @@ var XiStudy=class {
  }
  themeImages(){
    this.clearImages();
-   for(const img of this.p.root.querySelectorAll("article img,.sheets img,.volume img")){
+   for(const img of this.p.root.querySelectorAll("article img,.sheets img")){
      img.style.removeProperty("--themed-image");this.themeImage(img);
    }
  }
@@ -159,7 +159,7 @@ var XiStudy=class {
        canvas.toBlob(blob=>{
          if(cache!==this.images||!blob)return;
          const link=p.win.URL.createObjectURL(blob);cache.set(key,link);
-         for(const el of p.root.querySelectorAll("article img,.sheets img,.volume img"))
+         for(const el of p.root.querySelectorAll("article img,.sheets img"))
            if(el.src===key)el.style.setProperty("--themed-image","url("+link+")");
        });
      }catch(e){Zotero.debug("息 · 保留原图 "+e);}
@@ -254,8 +254,8 @@ var XiStudy=class {
    this.closePreview?.();this.scene?.close();
    if(this.focus){
      for(const volume of this.book.querySelectorAll(".volume"))volume.stopTurn?.();
-     this.bookResize?.disconnect();this.turn=null;this.focus=false;this.book.remove();this.book=null;p.host.style.cssText=this.previous;
-     p.main.classList.remove("booking");p.resize();p.sync.enabled=this.priorSync;p.sync.label();
+     this.bookResize?.disconnect();this.turn=null;this.focus=false;this.book.remove();this.book=null;Object.assign(p.host.style,this.previous);
+     p.main.classList.remove("booking");p.edges.update();p.resize();p.sync.enabled=this.priorSync;p.sync.label();
      const row=p.sync.rows.find(r=>r.b.page===this.bookPage);
      if(row){p.sync.update();p.scroll.scrollTop=row.btop-(p.readInset||0);p.sync.driver="tr";}
      p.sync.schedule();
@@ -287,9 +287,11 @@ var XiStudy=class {
      const left=await make(true),right=p.translation?await make(false):null;
      if(p.original!==orig){p.original=orig;p.draw(saved);}
      if(!left.children.length)throw Error("缺少排版坐标");
-     this.previous=p.host.style.cssText;this.focus=true;this.priorSync=prior;
-     Object.assign(p.host.style,{position:"fixed",inset:Math.max(0,p.parent.getBoundingClientRect().top)+"px 0 0",width:"100vw",zIndex:"10000"});
-     p.main.classList.add("booking");book.tabIndex=0;
+     const fullscreen={position:"fixed",inset:Math.max(0,p.parent.getBoundingClientRect().top)+"px 0 0",width:"100vw",zIndex:"10000"};
+     this.previous=Object.fromEntries(Object.keys(fullscreen).map(k=>[k,p.host.style[k]]));
+     this.focus=true;this.priorSync=prior;
+     Object.assign(p.host.style,fullscreen);
+     p.main.classList.add("booking");p.edges.update();book.tabIndex=0;
      const pages=[...left.children].map(x=>Number(x.dataset.page));
      const pane=Zotero.Prefs.get("yidu.pane");
      let side=right?(["source","translated"].includes(pane)?pane:"both"):"source",index=Math.max(0,pages.indexOf(page));
@@ -297,7 +299,7 @@ var XiStudy=class {
        const target=Math.min(pages.length-1,Math.max(0,index+dir));
        if(dir&&target===index)return;
        const previous=pages[index],volumes=[left,right].filter(Boolean);
-       const animate=dir&&Math.abs(target-index)===1&&p.main.dataset.material!=="card"&&!p.win.matchMedia("(prefers-reduced-motion: reduce)").matches;
+       const animate=dir&&Math.abs(target-index)===1&&!p.win.matchMedia("(prefers-reduced-motion: reduce)").matches;
        const fast=volumes.some(v=>v.stopTurn);
        for(const v of volumes)v.stopTurn?.();
        dir=Math.sign(dir);index=target;
